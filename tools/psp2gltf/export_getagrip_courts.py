@@ -96,12 +96,14 @@ GIMMICK = {"ハト": "HATO", "はと": "HATO", "ボールカゴ": "Basket", "し
 REST = ("Stay", "stay", "Stay2", "wait", "pool", "Swim", "Fly", "WingBeat", "kyorokyoro", "control", "aruku", "walk",
         "Walk", "Run")
 # escape gimmicks whose whole life is one play of a motion: c06's salmon leaps out of the river (its Jump carries the
-# leap, from just above the water up 3 m and back under; the csv's lifetime, 60 frames at 30 fps, is the Jump's 2 s)
-# and is gone again. HST has nothing to set an escape gimmick off, so the leap repeats every LEAP_EVERY seconds, the
-# piece hidden (scale 0, STEP) in between; looping the Swim at the route's point left it hanging in the air
-# (opentennis B820)
+# arc, from just above the water up 3 m and back under; the csv's lifetime, 60 frames at 30 fps, is the Jump's 2 s)
+# and is gone again. In Get a Grip (opentennis B827, watched in PPSSPP) the leap starts as a point ends, about once
+# a minute (gaps of 54-88 s over seven leaps, most 57-63 s); for those 2 s the fish turns to face along its route
+# and slides at an even speed from the route's first point to its last, then it's back under at the first. HST has
+# nothing to set an escape gimmick off, so the leap repeats every LEAP_EVERY seconds, the piece hidden (scale 0,
+# STEP) in between; looping the Swim at the route's point left it hanging in the air (B820)
 LEAP = {"Salmon": "Jump"}
-LEAP_EVERY = 12.0
+LEAP_EVERY = 60.0
 # the two 車 rows (ids 11 and 31) are c05's two cars
 CAR = {11: "gi10_Car", 31: "gi11_Car"}
 # Get a Grip's people are left out (opentennis M112: its chibi figures look out of place next to HST's cast): the
@@ -709,8 +711,9 @@ def gimmicks(dirs, n, sc, todo, by_haichi, afloat):
         mots = {os.path.basename(m)[:-4].split("_", 3)[-1]: m for m in glob(os.path.join(folders[folder], "*.i3m"))}
         leap = LEAP.get(folder.split("_", 1)[1]) if kind == "escape" else None
         if leap in mots:
-            leap_now(sc, inst, node, i3m.load(mots[leap]), by)
-            placed.append(f"{inst} ({kind}, plays {leap} every {LEAP_EVERY:g} s, hidden in between)")
+            leap_now(sc, inst, node, i3m.load(mots[leap]), by, [[100 * c for c in pt] for pt in rt[route]])
+            placed.append(f"{inst} ({kind}, plays {leap} along route {route} every {LEAP_EVERY:g} s, "
+                          "hidden in between)")
             continue
         rest = next((k for k in REST if k in mots), None)
         if rest:
@@ -721,15 +724,32 @@ def gimmicks(dirs, n, sc, todo, by_haichi, afloat):
     return placed
 
 
-def leap_now(sc, inst, node, motion, by):
-    """`motion` once, then the instance hidden until LEAP_EVERY s: one looping animation (LEAP)."""
+def leap_now(sc, inst, node, motion, by, route):
+    """`motion` once while the instance slides at an even speed from the route's first point to its last, facing
+    along it, then the instance hidden until LEAP_EVERY s: one looping animation (LEAP)."""
     sc.animate(inst, motion, by)
     a = sc.b.g["animations"][-1]
     assert a["name"] == inst and motion.duration < LEAP_EVERY
+    a0, a1 = np.array(route[0], float), np.array(route[-1], float)
+    fwd = (a1 - a0) / np.linalg.norm(a1 - a0)
+    side = np.cross((0.0, 1.0, 0.0), fwd)
+    side /= np.linalg.norm(side)
+    sc.b.g["nodes"][node]["rotation"] = [float(q) for q in quat(np.column_stack([side, np.cross(fwd, side), fwd]))]
     t = sc.b.accessor(np.array([0.0, motion.duration, LEAP_EVERY]), glb.FLOAT, "SCALAR", minmax=True)
-    v = sc.b.accessor(np.array([[1.0] * 3, [0.0] * 3, [0.0] * 3]), glb.FLOAT, "VEC3")
-    a["samplers"].append({"input": t, "output": v, "interpolation": "STEP"})
-    a["channels"].append({"sampler": len(a["samplers"]) - 1, "target": {"node": node, "path": "scale"}})
+    for path, keys, how in (("scale", [[1.0] * 3, [0.0] * 3, [0.0] * 3], "STEP"),
+                            ("translation", [a0, a1, a1], "LINEAR")):
+        v = sc.b.accessor(np.array(keys, float), glb.FLOAT, "VEC3")
+        a["samplers"].append({"input": t, "output": v, "interpolation": how})
+        a["channels"].append({"sampler": len(a["samplers"]) - 1, "target": {"node": node, "path": path}})
+
+
+def quat(m):
+    """3x3 rotation (columns: the turned x, y, z axes) -> glTF (x, y, z, w)."""
+    w = math.sqrt(max(0.0, 1 + m[0, 0] + m[1, 1] + m[2, 2])) / 2
+    x = math.copysign(math.sqrt(max(0.0, 1 + m[0, 0] - m[1, 1] - m[2, 2])) / 2, m[2, 1] - m[1, 2])
+    y = math.copysign(math.sqrt(max(0.0, 1 - m[0, 0] + m[1, 1] - m[2, 2])) / 2, m[0, 2] - m[2, 0])
+    z = math.copysign(math.sqrt(max(0.0, 1 - m[0, 0] - m[1, 1] + m[2, 2])) / 2, m[1, 0] - m[0, 1])
+    return x, y, z, w
 
 
 def runoff(sc_ground):
