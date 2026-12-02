@@ -95,6 +95,13 @@ GIMMICK = {"ハト": "HATO", "はと": "HATO", "ボールカゴ": "Basket", "し
 # the resting motion a placed gimmick loops, first found; break-only pieces stand still
 REST = ("Stay", "stay", "Stay2", "wait", "pool", "Swim", "Fly", "WingBeat", "kyorokyoro", "control", "aruku", "walk",
         "Walk", "Run")
+# escape gimmicks whose whole life is one play of a motion: c06's salmon leaps out of the river (its Jump carries the
+# leap, from just above the water up 3 m and back under; the csv's lifetime, 60 frames at 30 fps, is the Jump's 2 s)
+# and is gone again. HST has nothing to set an escape gimmick off, so the leap repeats every LEAP_EVERY seconds, the
+# piece hidden (scale 0, STEP) in between; looping the Swim at the route's point left it hanging in the air
+# (opentennis B820)
+LEAP = {"Salmon": "Jump"}
+LEAP_EVERY = 12.0
 # the two 車 rows (ids 11 and 31) are c05's two cars
 CAR = {11: "gi10_Car", 31: "gi11_Car"}
 # Get a Grip's people are left out (opentennis M112: its chibi figures look out of place next to HST's cast): the
@@ -700,6 +707,11 @@ def gimmicks(dirs, n, sc, todo, by_haichi, afloat):
         by = sc.add(model, node)
         sc.mark_clear(node, model, by)
         mots = {os.path.basename(m)[:-4].split("_", 3)[-1]: m for m in glob(os.path.join(folders[folder], "*.i3m"))}
+        leap = LEAP.get(folder.split("_", 1)[1]) if kind == "escape" else None
+        if leap in mots:
+            leap_now(sc, inst, node, i3m.load(mots[leap]), by)
+            placed.append(f"{inst} ({kind}, plays {leap} every {LEAP_EVERY:g} s, hidden in between)")
+            continue
         rest = next((k for k in REST if k in mots), None)
         if rest:
             sc.animate(inst, i3m.load(mots[rest]), by)
@@ -707,6 +719,17 @@ def gimmicks(dirs, n, sc, todo, by_haichi, afloat):
     for f in sorted(set(folders) - used - {os.path.basename(x) for x in by_haichi}):
         todo.append(f"gimmick {f}: no row in the escape/break csvs (placed by the program), not in gimmick.glb")
     return placed
+
+
+def leap_now(sc, inst, node, motion, by):
+    """`motion` once, then the instance hidden until LEAP_EVERY s: one looping animation (LEAP)."""
+    sc.animate(inst, motion, by)
+    a = sc.b.g["animations"][-1]
+    assert a["name"] == inst and motion.duration < LEAP_EVERY
+    t = sc.b.accessor(np.array([0.0, motion.duration, LEAP_EVERY]), glb.FLOAT, "SCALAR", minmax=True)
+    v = sc.b.accessor(np.array([[1.0] * 3, [0.0] * 3, [0.0] * 3]), glb.FLOAT, "VEC3")
+    a["samplers"].append({"input": t, "output": v, "interpolation": "STEP"})
+    a["channels"].append({"sampler": len(a["samplers"]) - 1, "target": {"node": node, "path": "scale"}})
 
 
 def runoff(sc_ground):
