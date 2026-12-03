@@ -892,11 +892,14 @@ def sound(n, mod, man, todo):
 
 
 # Courts whose courtlight.csv light 0 points the other way across the ground from their baked shadow map (opentennis
-# B883): on c08 the net post's painted shadow runs away from the umpire's side and toward the near end, the light's the
-# opposite way. Get a Grip only draws blobs under the players, so it never shows there; HST casts the players' and
-# props' shadows along the manifest sun, so the sun is turned half round about the vertical (x, z negated) to agree
-# with the art.
-SUN_TURNED = {8}
+# B883, B884): on c08 the net post's painted shadow runs away from the umpire's side and toward the near end, on c03 the
+# farmhouse's runs out past its eaves toward the court and the near end; the light's the opposite way. Get a Grip only
+# draws blobs under the players, so it never shows there; HST casts the players' and props' shadows along the manifest
+# sun, so the sun is turned half round about the vertical (x, z negated) to agree with the art.
+SUN_TURNED = {3, 8}
+# Courts whose light agrees with the art across the court but not along it (B884): on c04 the palm's and the umbrellas'
+# painted shadows fall toward the far end, the light's toward the near end, so only its along-court part (z) is negated.
+SUN_ALONG_FLIPPED = {4}
 
 
 def light(n):
@@ -904,6 +907,8 @@ def light(n):
     v = [float(x) for x in rows[n]]
     if n in SUN_TURNED:
         v[6], v[8] = -v[6], -v[8]
+    if n in SUN_ALONG_FLIPPED:
+        v[8] = -v[8]
     to_game = np.array([1.0, -1.0, -1.0])
 
     def unit(d):
