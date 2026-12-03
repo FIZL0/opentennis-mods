@@ -891,9 +891,19 @@ def sound(n, mod, man, todo):
         man["bgm_loop" if kind == "bgm" else "ambience_loop"] = lp if kind == "bgm" else [lp]
 
 
+# Courts whose courtlight.csv light 0 points the other way across the ground from their baked shadow map (opentennis
+# B883): on c08 the net post's painted shadow runs away from the umpire's side and toward the near end, the light's the
+# opposite way. Get a Grip only draws blobs under the players, so it never shows there; HST casts the players' and
+# props' shadows along the manifest sun, so the sun is turned half round about the vertical (x, z negated) to agree
+# with the art.
+SUN_TURNED = {8}
+
+
 def light(n):
     _, rows = sjis_csv(os.path.join(SETTING, "courtlight.csv"))
     v = [float(x) for x in rows[n]]
+    if n in SUN_TURNED:
+        v[6], v[8] = -v[6], -v[8]
     to_game = np.array([1.0, -1.0, -1.0])
 
     def unit(d):
