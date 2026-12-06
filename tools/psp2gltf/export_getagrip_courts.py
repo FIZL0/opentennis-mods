@@ -902,6 +902,81 @@ SUN_TURNED = {3, 8}
 SUN_ALONG_FLIPPED = {4}
 
 
+# sky.glb bands that stand at HST's eye (standard: the sky follows the camera) but on the PSP are a world-fixed ring
+# seen from a lower, closer camera: c17's `bg01_spase`, a space band 4.5-23 m up at 55 m out whose top and bottom rows
+# fade to black. Above the eye it never shows through c17's far window behind the globe (HST's match camera looks down
+# through it, 4 to -12 degrees), and wherever it doesn't reach the layout court's sky-blue clear colour shows: tall
+# light-blue bars beside the window and down the near corners (opentennis B948). `enclose_band` adds the band once
+# more below itself, mirrored (its dark bottom row meets itself), and closes both ends with black cones, so the eye
+# sees space through the window and black everywhere else, as the PSP does. HST draws the sky with the depth test,
+# and at 55 m the band would stand in front of c17's far wall (59 m from the eye): the whole thing is scaled up
+# ENCLOSE_FAR times about the eye, which looks the same from there.
+ENCLOSE = {"c17_bg01_spase"}
+ENCLOSE_FAR = 5.0
+
+
+def enclose_band(path, names):
+    """Rewrites sky.glb at `path`: each mesh node named in `names` (a band of quads round the Y axis, V 1 at its foot
+    and 0 at its head) gets a copy mirrored under its foot and a black cone over its head and under the copy's foot
+    (`ENCLOSE`), all scaled up ENCLOSE_FAR times about the node's origin."""
+    g, binary = glb.read(path)
+    binary = bytearray(binary)
+
+    def add(arr, comp, typ, target):
+        arr = np.ascontiguousarray(arr, dtype=glb._DT[comp])
+        while len(binary) % 4:
+            binary.append(0)
+        g["bufferViews"].append({"buffer": 0, "byteOffset": len(binary), "byteLength": arr.nbytes, "target": target})
+        binary.extend(arr.tobytes())
+        n = glb._NC[typ]
+        a = {"bufferView": len(g["bufferViews"]) - 1, "componentType": comp, "count": arr.size // n, "type": typ}
+        if typ == "VEC3":
+            a["min"], a["max"] = arr.reshape(-1, 3).min(0).tolist(), arr.reshape(-1, 3).max(0).tolist()
+        g["accessors"].append(a)
+        return len(g["accessors"]) - 1
+
+    for node in g["nodes"]:
+        if node.get("name") not in names or "mesh" not in node:
+            continue
+        for prim in g["meshes"][node["mesh"]]["primitives"]:
+            P = glb.get_accessor(g, binary, prim["attributes"]["POSITION"]).astype(np.float64)
+            N = glb.get_accessor(g, binary, prim["attributes"]["NORMAL"]).astype(np.float64)
+            T = glb.get_accessor(g, binary, prim["attributes"]["TEXCOORD_0"]).astype(np.float64)
+            I = glb.get_accessor(g, binary, prim["indices"]).astype(np.int64).reshape(-1, 3)
+            foot, head = P[:, 1].min(), P[:, 1].max()
+            tall = head - foot
+            # the mirrored copy under the foot
+            Pm = P * (1, -1, 1) + (0, 2 * foot, 0)
+            parts = [(P, N, T, I), (Pm, N * (1, -1, 1), T, I[:, ::-1])]
+            # black cones: the head's rim up to a point 3 band heights over it, the copy's foot down to one under it
+            black = (0.5, 0.002)  # the texture's top row: black
+            for ring_y, apex_y in ((head, head + 3 * tall), (2 * foot - head, 2 * foot - head - 3 * tall)):
+                src = Pm if ring_y < foot else P
+                rim = src[np.abs(src[:, 1] - ring_y) < 1e-3 * tall]
+                ang = np.arctan2(rim[:, 2], rim[:, 0])
+                rim = rim[np.unique(np.round(ang, 4), return_index=True)[1]]
+                rim = rim[np.argsort(np.arctan2(rim[:, 2], rim[:, 0]))]
+                k = len(rim)
+                Pc = np.vstack([rim, [(0, apex_y, 0)]])
+                Ic = np.array([(i, (i + 1) % k, k) for i in range(k)])
+                parts.append((Pc, np.tile((0, 1, 0), (k + 1, 1)), np.tile(black, (k + 1, 1)), Ic))
+            Pa, Na, Ta, Ia, base = [], [], [], [], 0
+            for p_, n_, t_, i_ in parts:
+                Pa.append(p_); Na.append(n_); Ta.append(t_); Ia.append(i_ + base); base += len(p_)
+            prim["attributes"] = {"POSITION": add(np.vstack(Pa) * ENCLOSE_FAR, glb.FLOAT, "VEC3", 34962),
+                                  "NORMAL": add(np.vstack(Na), glb.FLOAT, "VEC3", 34962),
+                                  "TEXCOORD_0": add(np.vstack(Ta), glb.FLOAT, "VEC2", 34962)}
+            prim["indices"] = add(np.vstack(Ia).ravel(), glb.UINT, "SCALAR", 34963)
+    while len(binary) % 4:
+        binary.append(0)
+    g["buffers"] = [{"byteLength": len(binary)}]
+    js = json.dumps(g, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    out = bytearray(b"glTF" + struct.pack("<II", 2, 12 + 8 + len(js) + 8 + len(binary)))
+    out += struct.pack("<I", len(js)) + b"JSON" + js + struct.pack("<I", len(binary)) + b"BIN\0" + binary
+    open(path, "wb").write(out)
+
+
 def light(n):
     _, rows = sjis_csv(os.path.join(SETTING, "courtlight.csv"))
     v = [float(x) for x in rows[n]]
@@ -1004,6 +1079,7 @@ def export(n, label):
     sc.write(os.path.join(mod, "court.glb"))
     if drawn_sky:
         ss.write(os.path.join(mod, "sky.glb"))
+        enclose_band(os.path.join(mod, "sky.glb"), ENCLOSE)
     elif os.path.exists(os.path.join(mod, "sky.glb")):
         os.remove(os.path.join(mod, "sky.glb"))
     placed += gimmicks(dirs, n, gs, todo, folders, sea_level(G))
