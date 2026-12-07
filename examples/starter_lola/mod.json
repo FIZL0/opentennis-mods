@@ -1,0 +1,18 @@
+{
+  "standard": 1,
+  "id": "starter_lola",
+  "name": "Starter (Lola)",
+  "source": "Example mod (opentennis-mods examples/starter, at Lola's proportions)",
+  "costumes": [
+    "model/c00.glb"
+  ],
+  "donor": 10,
+  "donor_why": "Starter is built on HST's skeleton at Lola's proportions, so Lola's motions and faces fit it as they are; change donor, params.base and ai_row to play as another HST character",
+  "hand": "right",
+  "params": {
+    "base": 10,
+    "override": {}
+  },
+  "ai_row": 10,
+  "face": "morph"
+}

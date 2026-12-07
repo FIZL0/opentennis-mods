@@ -1,0 +1,18 @@
+{
+  "standard": 1,
+  "id": "starter_carol",
+  "name": "Starter (Carol)",
+  "source": "Example mod (opentennis-mods examples/starter, at Carol's proportions)",
+  "costumes": [
+    "model/c00.glb"
+  ],
+  "donor": 6,
+  "donor_why": "Starter is built on HST's skeleton at Carol's proportions, so Carol's motions and faces fit it as they are; change donor, params.base and ai_row to play as another HST character",
+  "hand": "left",
+  "params": {
+    "base": 6,
+    "override": {}
+  },
+  "ai_row": 6,
+  "face": "morph"
+}
