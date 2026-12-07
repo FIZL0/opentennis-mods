@@ -11,6 +11,7 @@ game; its Mac download is for Apple Silicon only (M1 and later).
 - A Windows, Mac or Linux computer.
 - [Hot Shots Tennis Rust](https://github.com/FIZL0/opentennis/releases/latest), with your own disc image.
 - [Blender 5 or newer](https://www.blender.org) (the example was saved with 5.3).
+- For changing moves (step 3): your own Hot Shots Tennis (USA) disc image, and Blender 4.4 or newer.
 - This repo, [opentennis-mods](https://github.com/FIZL0/opentennis-mods): Code > Download ZIP, then unzip it.
   The folder is called `opentennis-mods-main`.
 
@@ -50,6 +51,13 @@ On the Head, leave "Basis" selected under Shape Keys (it already is). The others
 - `"source"`: the heading it appears under on the Character Selection screen.
 
 Leave the rest.
+
+**Change a move.** Pick the Donor first (the Donor menu in the "HST mod" tab of the 3D View sidebar). Then click
+Load donor's moves in that tab. The first time, pick your Hot Shots Tennis (USA) disc image. It stays in Blender's
+add-on preferences. Nothing from the disc goes in the mod except the moves you change. Choose a move under Move,
+change it in Pose Mode and key it (I to insert keys). Then export (step 4). Only the moves you changed go into the
+mod; the rest play as the donor's. A copy of a move, such as `sh_f_t.001`, is played as another take, in turn with
+the move.
 
 ## Step 4: Export the zip
 
