@@ -195,7 +195,6 @@ def test_addon_zip_is_the_same_bytes_every_build(tmp_path):
         r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/makemod.py"), "--addon-zip", str(tmp_path / out)],
                            capture_output=True, text=True, timeout=60)
         assert r.returncode == 0, r.stdout + r.stderr
-        os.utime(tmp_path / out, (0, 0))
     assert (tmp_path / "a.zip").read_bytes() == (tmp_path / "b.zip").read_bytes()
 
 
