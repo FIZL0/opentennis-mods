@@ -1,0 +1,123 @@
+"""tools/blender/hst_mod_addon.py: headless Blender installs the add-on from the zip `makemod.py --addon-zip` builds,
+and its File > Export > HST mod (.zip) operator turns a test rig from standard/hst_skeleton.json into a mod zip whose
+costume check.py passes; a scene the game can't take is refused with plain words.
+
+python3 -m pytest tests/test_blender_addon.py
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import zipfile
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import test_makemod  # noqa: E402  (its test rig and check helpers)
+
+BLENDER = test_makemod.BLENDER
+
+# Blender's side: install and enable the add-on from its zip, load the scene, run the export operator
+RUN = """
+import sys, bpy
+addon_zip, scene, out = sys.argv[sys.argv.index("--") + 1:]
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.preferences.addon_install(filepath=addon_zip)
+bpy.ops.preferences.addon_enable(module="hst_mod_addon")
+import hst_mod_addon
+print("ADDON FROM", hst_mod_addon.__file__)
+if scene.startswith("giant:"):  # the rig three times too tall: check.py FAILs its hip height
+    bpy.ops.import_scene.gltf(filepath=scene[6:])
+    for o in bpy.data.objects:
+        if o.parent is None:
+            o.scale = [3 * s for s in o.scale]
+elif scene.endswith(".glb"):
+    bpy.ops.import_scene.gltf(filepath=scene)
+else:  # no armature: a plain cube
+    bpy.ops.mesh.primitive_cube_add()
+assert hst_mod_addon.menu_export in bpy.types.TOPBAR_MT_file_export.draw._draw_funcs, "not in File > Export"
+try:
+    print("RESULT", bpy.ops.export_scene.hst_mod(filepath=out))
+except RuntimeError as e:  # an operator that reports an error raises it, with the report, when a script calls it
+    print("REFUSED", e)
+    # the popup (shown only with a window): draw its rows on a stand-in menu
+    class Layout:
+        def label(self, text, icon):
+            assert icon in bpy.types.UILayout.bl_rna.functions["label"].parameters["icon"].enum_items.keys(), icon
+            print("POPUP", icon, text)
+    hst_mod_addon.draw_popup(type("Menu", (), {"layout": Layout()})(), bpy.context)
+"""
+
+
+@pytest.fixture(scope="module")
+def setup(tmp_path_factory):
+    if not os.path.isfile(BLENDER) and not shutil.which(BLENDER):
+        pytest.skip("no Blender on this machine")
+    d = tmp_path_factory.mktemp("addon")
+    addon_zip = str(d / "hst_mod_addon.zip")
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/makemod.py"), "--addon-zip", addon_zip],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+    rig = str(d / "rig.glb")
+    test_makemod.make_rig(rig)
+    script = d / "run.py"
+    script.write_text(RUN)
+    return d, addon_zip, rig, script
+
+
+def blender(setup, scene, out):
+    d, addon_zip, _, script = setup
+    home = d / "home"  # the add-on is installed here, not in this machine's own Blender settings
+    env = dict(os.environ, BLENDER_USER_SCRIPTS=str(home / "scripts"), BLENDER_USER_CONFIG=str(home / "config"),
+               BLENDER_USER_EXTENSIONS=str(home / "extensions"), BLENDER_USER_DATAFILES=str(home / "data"))
+    r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(script),
+                        "--", addon_zip, scene, out], capture_output=True, text=True, timeout=300, env=env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"ADDON FROM {home / 'scripts'}" in r.stdout, "the add-on must run from the installed zip"
+    return r.stdout + r.stderr
+
+
+def test_addon_zip_holds_makemod_itself(setup):
+    _, addon_zip, _, _ = setup
+    with zipfile.ZipFile(addon_zip) as z:
+        names = set(z.namelist())
+        assert z.read("hst_mod_addon/tools/makemod.py") == open(os.path.join(ROOT, "tools/makemod.py"), "rb").read()
+    assert {"hst_mod_addon/__init__.py", "hst_mod_addon/tools/rerig/rerig.py", "hst_mod_addon/tools/rerig/check.py",
+            "hst_mod_addon/tools/psp2gltf/glb.py", "hst_mod_addon/standard/hst_skeleton.json"} <= names
+
+
+def test_export_operator_makes_a_mod_check_passes(setup, tmp_path):
+    out = tmp_path / "Hero.zip"
+    said = blender(setup, setup[2], str(out))
+    assert "RESULT {'FINISHED'}" in said, said
+    assert "HST mod saved" in said
+    with zipfile.ZipFile(out) as z:
+        names = sorted(z.namelist())
+        assert names == ["mod.json", "model/c00.glb"], names
+        mod = json.loads(z.read("mod.json"))
+        (tmp_path / "c00.glb").write_bytes(z.read("model/c00.glb"))
+    assert mod["id"] == "hero" and mod["name"] == "Hero" and mod["costumes"] == ["model/c00.glb"]
+    assert test_makemod.passes(str(tmp_path / "c00.glb")) == []
+    assert (tmp_path / "hero" / "mod.json").is_file(), "the mod's folder is written beside the zip"
+
+
+def test_no_armature_is_refused_in_plain_words(setup, tmp_path):
+    out = tmp_path / "cube.zip"
+    said = blender(setup, "cube", str(out))
+    assert "REFUSED Error: cube.glb has no armature" in said, said  # the report line
+    assert "POPUP ERROR cube.glb has no armature" in said, said
+    assert "POPUP BLANK1 what to do: Parent the mesh to an armature" in said, said
+    assert "Traceback" not in said
+    assert not out.exists()
+
+
+def test_check_fail_is_shown_with_what_to_do(setup, tmp_path):
+    out = tmp_path / "giant.zip"
+    said = blender(setup, "giant:" + setup[2], str(out))
+    assert "REFUSED Error:" in said, said
+    assert "POPUP CANCEL costume 0 (giant.glb): Bip01 height" in said, said
+    assert "POPUP BLANK1 what to do: Scale the character in Blender" in said, said
+    assert "POPUP ERROR The game would refuse this mod" in said, said
+    assert not out.exists()

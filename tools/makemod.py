@@ -2,6 +2,7 @@
 
 python3 tools/makemod.py MODEL.blend|MODEL.glb [MORE.glb …] [--mod mod.json] [--out DIR] [--name NAME] [--height M]
 blender -b --python tools/makemod.py -- MODEL.blend …   (the same, with Blender's own Python: no Python install)
+python3 tools/makemod.py --addon-zip hst_mod_addon.zip   (the Blender add-on: File > Export > HST mod (.zip))
 
 Each model is one costume (c00, c01, … in the order given). A .blend is exported to .glb by Blender in the
 background with its default glTF settings plus Custom Properties (spring hair, standard §3b); a .glb exported from
@@ -43,6 +44,13 @@ FACES = ("morph", "texture", "none")
 
 # Blender's side: export the open .blend to .glb (run as `blender -b FILE.blend --python makemod.py -- --export OUT`)
 EXPORT_FLAG = "--export-glb"
+
+# the Blender add-on's installable zip (`makemod.py --addon-zip OUT`): tools/blender/hst_mod_addon.py as the
+# package's __init__.py, and beside it this command's own files in the repo's layout, so it runs this code
+ADDON_FLAG = "--addon-zip"
+ADDON = "hst_mod_addon"
+ADDON_FILES = ("tools/makemod.py", "tools/rerig/rerig.py", "tools/rerig/check.py", "tools/psp2gltf/glb.py",
+               "standard/hst_skeleton.json")
 
 
 class Problem(Exception):
@@ -363,10 +371,28 @@ def make(models, mod_path=None, out_dir=None, name=None, height=None):
         shutil.rmtree(work, ignore_errors=True)
 
 
+def build_addon_zip(path):
+    """The Blender add-on (File > Export > HST mod (.zip)) as one zip that Blender's Install from Disk takes."""
+    path = os.path.abspath(path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(os.path.join(HERE, "blender", ADDON + ".py"), f"{ADDON}/__init__.py")
+        for rel in ADDON_FILES:
+            z.write(os.path.join(ROOT, rel), f"{ADDON}/{rel}")
+    return path
+
+
 def main(argv=None):
     argv = blender_args() if argv is None else argv
     if argv[:1] == [EXPORT_FLAG]:  # Blender's side of blend_to_glb
         export_open_blend(argv[1])
+        return 0
+    if argv[:1] == [ADDON_FLAG]:
+        if len(argv) != 2:
+            say("PROBLEM", f"give where to write the add-on: makemod.py {ADDON_FLAG} {ADDON}.zip")
+            return 1
+        say("DONE", f"Blender add-on {build_addon_zip(argv[1])}: in Blender, Edit > Preferences > Add-ons > "
+                    "Install from Disk, tick it, then File > Export > HST mod (.zip)")
         return 0
     ap = argparse.ArgumentParser(prog="makemod", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("models", nargs="+", help="one .blend or .glb per costume, c00 first")
