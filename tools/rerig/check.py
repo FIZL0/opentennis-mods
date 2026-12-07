@@ -1,6 +1,7 @@
 """Conformance check for an HST-standard character .glb (standard/HST-CHARACTER-STANDARD.md §7).
 
 python3 tools/rerig/check.py MODEL.glb [--face-sheet out.png]
+python3 tools/rerig/check.py motions.glb   (a mod's own motions, standard §6 `motions`: names, takes, face weights)
 
 Prints one line per check (OK / WARN / FAIL) and exits 1 on any FAIL. --face-sheet renders the head in the rest
 pose: neutral, then every HST face channel at weight 1, to look at with an image viewer.
@@ -44,9 +45,22 @@ def wide_parts(g, b):
     return out
 
 
+def check_motions(path, frames=None):
+    """A mod's motions.glb (standard §6 `motions`: clips, no skin): its names, takes, length and face weights
+    (tools/mod_motions.py). `frames`: {motion: the donor clip's length}, for the length rule."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import mod_motions
+    res = mod_motions.check(path, frames)
+    for r in res:
+        print(f"{r[0]:4} {r[1]}")
+    return all(r[0] != "FAIL" for r in res)
+
+
 def check(path):
     J, _ = load_standard()
     g, b = glb.read(path)
+    if not g.get("skins") and g.get("animations"):  # a motions.glb, not a model
+        return check_motions(path)
     res = []
     ok = lambda c, m, level="FAIL": res.append(("OK" if c else level, m))
     roots = [g["nodes"][i] for i in g["scenes"][0]["nodes"]]

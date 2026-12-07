@@ -105,3 +105,10 @@ _Said_: body size, proportions
 _On screen_: Donor (the add-on's menu reshapes Starter to its donor's body)
 _In code_: tools/blender/hst_bodies.py, hst_bodies.json body, examples/starter_<name>/
 _Avoid_: build, body type
+
+**Motion**:
+One of a character's animated moves (a stroke, the serve, a run, a reaction), known by its name in the standard (sh_f_t, re_gu); a mod may bring its own in motions.glb, played in place of the donor's
+_Said_: move, the donor's moves, original moves
+_On screen_: Load donor's moves; Move
+_In code_: hst_disc.MOTIONS, NAMES; motions.glb; tools/blender/hst_motions.py; tools/mod_motions.py
+_Avoid_: animation, clip (for the whole move)

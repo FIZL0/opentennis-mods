@@ -31,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "psp2gltf"))
 sys.path.insert(0, os.path.join(HERE, "rerig"))
+sys.path.insert(0, HERE)  # mod_motions.py, hst_disc.py
 import check  # noqa: E402
 import glb  # noqa: E402
 import rerig  # noqa: E402
@@ -52,7 +53,8 @@ EXPORT_FLAG = "--export-glb"
 ADDON_FLAG = "--addon-zip"
 ADDON = "hst_mod_addon"
 ADDON_FILES = ("tools/makemod.py", "tools/rerig/rerig.py", "tools/rerig/check.py", "tools/psp2gltf/glb.py",
-               "standard/hst_skeleton.json", "tools/blender/hst_bodies.py", "tools/blender/hst_bodies.json")
+               "standard/hst_skeleton.json", "tools/blender/hst_bodies.py", "tools/blender/hst_bodies.json",
+               "tools/hst_disc.py", "tools/mod_motions.py", "tools/blender/hst_motions.py")
 
 
 class Problem(Exception):
@@ -83,9 +85,68 @@ def in_blender():
 
 
 def export_open_blend(out):
-    """Inside Blender: the open file to .glb, with default settings and Custom Properties (spring hair)."""
+    """Inside Blender: the open file to .glb, with default settings and Custom Properties (spring hair), in its rest
+    pose and without its actions (the costume is a model; a playing move would be taken for its rest pose). The
+    donor's moves the modder changed (tools/blender/hst_motions.py) go next to it, for make() to put in motions.glb."""
     import bpy
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_extras=True)
+    rigs = [o for o in bpy.data.objects if o.type == "ARMATURE"]
+    was = [(r.data, r.data.pose_position) for r in rigs]
+    try:
+        for arm, _ in was:
+            arm.pose_position = "REST"
+        bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_extras=True, export_animations=False)
+    finally:
+        for arm, pos in was:
+            arm.pose_position = pos
+    rig = bpy.data.objects.get(MOTIONS_RIG)
+    side = mod_motions_sidecar(out)
+    if os.path.isfile(side):
+        os.remove(side)
+    if rig is not None and rig.type == "ARMATURE" and bpy.data.actions:
+        sys.path.insert(0, os.path.join(HERE, "blender"))
+        import hst_motions
+        hst_motions.bake(rig, side)
+
+
+MOTIONS_RIG = "Starter_Rig"  # the rig the add-on loads the donor's moves onto
+
+
+def mod_motions_sidecar(glb_path):
+    import mod_motions
+    return mod_motions.sidecar(glb_path)
+
+
+def add_motions(baked, costume, stage, mod):
+    """The changed moves (`baked`, from export_open_blend) as the mod's motions.glb, checked; mod.json's `motions`
+    set. -> True when one was written."""
+    import mod_motions
+    out = os.path.join(stage, "motions.glb")
+    had = os.path.isfile(out)
+    done = mod_motions.write(costume, baked, out)
+    if not done:
+        return False
+    if had:
+        say("NOTE", "motions.glb: the moves changed in Blender replace the motions.glb next to mod.json")
+    donor = mod.get("donor")
+    names = [d[0] for d in done]
+    say("NOTE", f"motions.glb: the moves you changed ({', '.join(names)}); every other move plays as the donor's")
+    others = sorted({d[2] for d in done if d[2] is not None and d[2] != donor})
+    if others:
+        say("WARN", f"motions.glb: moves loaded from character {', '.join(map(str, others))}, but the donor is {donor}")
+        say("", "  what to do: pick the donor they came from, or load the donor's moves again and redo the change")
+    frames = {d[1]: d[3] for d in done if d[3]}
+    bad = False
+    for level, text in mod_motions.check(out, frames):
+        if level != "OK":
+            say(level, f"motions.glb: {text}")
+            bad = True
+    if bad:
+        raise Problem("The game would refuse this mod's motions.glb (the FAIL lines above).",
+                      "Fix those moves in Blender and run this again.")
+    mod["motions"] = "motions.glb"
+    mod["motions_why"] = (f"changed in Blender from the donor's own: {', '.join(names)} (makemod); the rest play as "
+                          "the donor's")
+    return True
 
 
 def find_blender():
@@ -321,7 +382,7 @@ def make(models, mod_path=None, out_dir=None, name=None, height=None):
     costumes = [f"model/c{i:02}.glb" for i in range(len(models))]
     work = tempfile.mkdtemp(prefix="makemod-")
     try:
-        built, failed = [], False
+        built, failed, baked = [], False, None
         for i, src in enumerate(models):
             label = f"costume {i} ({os.path.basename(src)})"
             if src.lower().endswith(".blend"):
@@ -330,6 +391,8 @@ def make(models, mod_path=None, out_dir=None, name=None, height=None):
                 blend_to_glb(src, glb_in)
             else:
                 glb_in = src
+            if i == 0 and os.path.isfile(mod_motions_sidecar(glb_in)):
+                baked = mod_motions_sidecar(glb_in)  # the moves changed in Blender (export_open_blend)
             look_at_source(glb_in)
             out = os.path.join(work, f"c{i:02}.glb")
             say("...", f"{label}: fitting onto the HST skeleton")
@@ -389,6 +452,8 @@ def make(models, mod_path=None, out_dir=None, name=None, height=None):
             shutil.copyfile(full, os.path.join(stage, rel))
         if skipped:
             say("NOTE", f"left out (the game takes only {', '.join(ALLOWED)} files): {', '.join(skipped)}")
+        if baked:
+            add_motions(baked, built[0], stage, mod)
         with open(os.path.join(stage, "mod.json"), "w", encoding="utf-8") as f:
             json.dump(mod, f, indent=2, ensure_ascii=False)
             f.write("\n")

@@ -63,6 +63,8 @@ Or export from Blender with the add-on:
 
    ![The starter character in the game's inspect view, in a blue shirt and white shorts with a red racket](docs/images/starter-in-game.png)
 
+The add-on's HST mod tab can load the donor's moves from your Hot Shots Tennis disc image. The ones you change go into the mod (see [MAKE-A-MOD.md](MAKE-A-MOD.md)).
+
 ## Layout
 
 ```
@@ -84,6 +86,8 @@ tools/
   voice_candidates.py  golf voice lines the packager left out, transcribed and sorted
   makemod.py  a Blender .blend/.glb to a ready mod folder and zip
   blender/    the Blender add-on around makemod.py
+  hst_disc.py  HST's own motions read straight from your disc image (the add-on's Load donor's moves)
+  mod_motions.py  a mod's motions.glb from the moves changed in Blender, and its check
   texpack.py  a texture pack from your edited textures
   unpkg.py    unpacks Out of Bounds' PSN .pkg
   fresh.py    refuses to package from a branch behind main
