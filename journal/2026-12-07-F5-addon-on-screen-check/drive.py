@@ -30,6 +30,10 @@ def step_install():
         for o in bpy.data.objects:
             if o.parent is None:
                 o.scale = [3 * s for s in o.scale]
+    if mode == "nofaces":  # no face shape keys: check.py WARNs (the face stays still), nothing FAILs
+        for o in bpy.data.objects:
+            if o.type == "MESH" and o.data.shape_keys:
+                o.shape_key_clear()
     bpy.app.timers.register(step_menu, first_interval=2.0)
 
 

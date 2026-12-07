@@ -75,6 +75,16 @@ BLENDER_WORDS = [
 ]
 
 
+def _with_todo(said, want):
+    """makemod's output -> its `want` (FAIL, WARN) lines, each with the 'what to do' lines under it."""
+    out, last = [], None
+    for kind, text in _lines(said):
+        if kind == want or (kind == "" and last == want):
+            out.append((kind, text))
+        last = kind or last
+    return out
+
+
 def for_blender(text):
     """makemod's words for its command line -> what to do in Blender's export instead."""
     for pattern, words in BLENDER_WORDS:
@@ -145,9 +155,10 @@ class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
                                 ".blend if it does.")
         finally:
             shutil.rmtree(work, ignore_errors=True)
-        for kind, text in _lines(said.getvalue()):
-            if kind == "WARN":
-                self.report({"WARNING"}, text)
+        # check's warnings, each with its "what to do": Blender lists WARNING reports in its own Report box (seen on
+        # screen, F5), a row each
+        for _kind, text in _with_todo(said.getvalue(), "WARN"):
+            self.report({"WARNING"}, text)
         # the full paths first (Info editor, console), then a line short enough for the status bar, which cuts the
         # middle out of a long one (seen on screen, F5): the last report is the one the status bar shows
         self.report({"INFO"}, f"HST mod saved: {out}" + (f"; its folder, to edit its mod.json: {keep}" if keep else ""))
@@ -157,10 +168,10 @@ class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
 
     def _failed(self, context, said, what, todo):
         global last_popup
-        lines = [(k, t) for k, t in _lines(said) if k in ("FAIL", "")]
+        lines = _with_todo(said, "FAIL")
         what, todo = for_blender(what), for_blender(todo or "")
         lines += [("PROBLEM", what)] + ([("", f"what to do: {todo}")] if todo else [])
-        warns = [(k, t) for k, t in _lines(said) if k == "WARN"]
+        warns = _with_todo(said, "WARN")
         # INFO, not ERROR or WARNING: when a cancelled operator has those, Blender opens its own "Report" box right
         # over this popup (seen on screen, F5). The popup is the error; the status bar keeps the headline.
         for kind, text in lines + warns:

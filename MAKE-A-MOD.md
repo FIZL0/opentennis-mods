@@ -65,7 +65,7 @@ again. Otherwise a changed `mod.json` installs a second copy beside the old one.
 ## If something goes wrong
 
 If the export fails, a popup "The HST mod wasn't made" lists problems from the check (`tools/rerig/check.py`), with
-"what to do". Warnings do not stop the export: they show in Blender's status bar.
+"what to do". Warnings do not stop the export; Blender lists them in a "Report: Warning" box, each with what to do, and the status bar then says where the mod was saved.
 
 | Message starts with | What to do |
 |---|---|

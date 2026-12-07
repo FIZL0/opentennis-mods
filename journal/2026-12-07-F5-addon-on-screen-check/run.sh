@@ -1,21 +1,26 @@
 #!/bin/bash
-# usage: run.sh <mode good|giant> <scene .blend> ; screenshots land in $S/shots/<mode>-*.png
-S=/home/ryha/.cache/claude-tmp/claude-1000/s/345737147154/scratchpad
-REPO=/home/ryha/runs/opentennis-mods/s1
+# F5's on-screen check in a headless sway desktop the size of the person's monitor (3840x2160 at scale 1.6).
+# usage: bash run.sh good|giant|nofaces [scene.blend]   (default scene: examples/starter/starter.blend)
+#   good: as it is; giant: scaled 3x (check.py FAILs it); nofaces: shape keys removed (check.py WARNs, no FAIL)
+# Screenshots land in $F5_SCRATCH/shots/<mode>-*.png (default /tmp/f5-check). Needs sway, grim, /usr/bin/blender.
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(git -C "$HERE" rev-parse --show-toplevel)
+S=${F5_SCRATCH:-/tmp/f5-check}
 mode=$1
-scene=$2
+scene=${2:-$REPO/examples/starter/starter.blend}
 marks=$S/marks-$mode
 out=$S/out-$mode
-rm -rf "$marks" "$out" "$S/bhome-$mode"
+H=$S/bhome-$mode
+rm -rf "$marks" "$out" "$H"
 mkdir -p "$marks" "$out" "$S/shots"
-cp "$scene" "$out/"   # a copy: the export may write beside the .blend's folder
+cp "$scene" "$out/"   # a copy: the export writes beside it
 blend=$out/$(basename "$scene")
 [ -f "$(dirname "$scene")/mod.json" ] && cp "$(dirname "$scene")/mod.json" "$out/"
 
 unset WAYLAND_DISPLAY DISPLAY
 export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
 before=$(ls $XDG_RUNTIME_DIR | grep -E '^wayland-[0-9]+$' | sort)
-sway -c $S/sway.conf > $S/sway-$mode.log 2>&1 &
+sway -c "$HERE/sway.conf" > $S/sway-$mode.log 2>&1 &
 sway_pid=$!
 sock=
 for i in $(seq 50); do
@@ -26,13 +31,11 @@ done
 sleep 0.5
 echo "sway on $sock"
 export WAYLAND_DISPLAY=$sock
-H=$S/bhome-$mode
+# Blender's settings in $H only, not this machine's own; a Blender used before: no first-run splash
 export BLENDER_USER_SCRIPTS=$H/scripts BLENDER_USER_CONFIG=$H/config BLENDER_USER_EXTENSIONS=$H/extensions BLENDER_USER_DATAFILES=$H/data
-# a Blender that has been used before: no first-run splash (settings in $H only, not this machine's own)
 /usr/bin/blender -b --factory-startup --python-expr "import bpy; bpy.context.preferences.view.show_splash=False; bpy.ops.wm.save_userpref()" > $S/prefs-$mode.log 2>&1
-# the pointer on the browser's Export button, where a person's click leaves it (the popup opens at the pointer)
-SWAYSOCK=$(ls $XDG_RUNTIME_DIR/sway-ipc.*.$sway_pid.sock) swaymsg seat - cursor set 1655 951
-/usr/bin/blender --gpu-backend opengl "$blend" --python $S/drive.py -- "$REPO/hst_mod_addon.zip" "$out/$( [ $mode = good ] && echo Starter || echo Giant ).zip" $mode "$marks" > $S/blender-$mode.log 2>&1 &
+# OpenGL: Vulkan draws black frames under the software compositor
+/usr/bin/blender --gpu-backend opengl "$blend" --python "$HERE/drive.py" -- "$REPO/hst_mod_addon.zip" "$out/${mode^}.zip" $mode "$marks" > $S/blender-$mode.log 2>&1 &
 bl_pid=$!
 
 waitfor() { for i in $(seq 300); do [ -f "$marks/$1" ] && return 0; sleep 0.2; done; echo "timeout $1"; return 1; }
@@ -42,11 +45,8 @@ touch "$marks/go"
 waitfor exported
 sleep 3
 grim $S/shots/$mode-3-after-export.png
-sleep 5
-grim $S/shots/$mode-4-later.png
-sleep 1
 kill $bl_pid
-sleep 1
+wait $bl_pid
 kill $sway_pid
-wait
+wait $sway_pid
 ls -la "$out"
