@@ -61,7 +61,8 @@ Pictures (in this folder):
   Ctrl+Tab, the copy and shield buttons, and the Custom Properties panel's place were done or inspected through
   Python only, headless.
 - The Windows and Mac commands. Only Linux was run.
-- `--windowed` and courts other than 4 were not run; they are read from the game's source.
+- Courts other than 4 and 11 were not run. The changed-move mod also loaded with `--court 11 --windowed`, but the
+  screenshot tool sets its own window, so `--windowed`'s own effect was not seen.
 - The shots show the serve stance, not the changed forehand or its take.
 - The `voice` extra was not tried.
 
