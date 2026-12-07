@@ -151,6 +151,9 @@ def check(path, frames=None):
     names = [a.get("name", "") for a in anims]
     if not anims:
         out.append(("FAIL", "motions.glb holds no clip"))
+    twice = sorted({n for n in names if names.count(n) > 1})
+    if twice:
+        out.append(("FAIL", f"two clips are named {', '.join(twice)}: each motion and take needs a name of its own"))
     for a in anims:
         name = a.get("name", "")
         m = TAKE.match(name)

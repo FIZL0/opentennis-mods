@@ -124,6 +124,7 @@ def test_check_passes_good_clips_and_takes(tmp_path):
     ([("sh_f_t", 60, None), ("sh_f_t.x", 60, None)], {}, "whole number"),
     ([("forehand", 60, None)], {}, "no HST motion is named forehand"),
     ([("re_gu", 20, 3.0)], {}, "outside -2..2"),
+    ([("re_gu", 20, None), ("re_gu", 30, None)], {}, "two clips are named re_gu"),
 ])
 def test_check_refuses_what_the_game_refuses(tmp_path, clips, frames, says):
     p = tmp_path / "motions.glb"
@@ -180,6 +181,10 @@ if edit == "sh_f_t":  # and a take of it: Blender's copy, its head turned the ot
     turn_head(take, -0.8)
     take["racket"] = False
     got["take"] = take.name
+    again = bpy.data.actions["sh_f_t"].copy()  # named take 1 too: exported as the next free take
+    again.name = "sh_f_t.1"
+    turn_head(again, 0.3)
+    got["again"] = again.name
 got["changed"] = sorted(e for _a, e, _m in hm.changed())
 got["export"] = list(bpy.ops.export_scene.hst_mod(filepath=out))
 bpy.ops.wm.save_as_mainfile(filepath=saved)
@@ -261,6 +266,7 @@ def test_cody_moves_one_changed_only_it_goes_in_the_mod(tmp_path, addon_zip, iso
     sk, mos = hst_disc.motions(iso, 1, only=["re_gu"])
     want = mos["re_gu"].frames
     assert [lvl for lvl, _ in mod_motions.check(path, {"re_gu": want})] == ["OK"]
+    assert check.check(path)  # check.py, given the motions.glb
     assert_costume_passes_check(str(folder))
     # the clip is the disc's, but for the turned head: the feet and hands where the donor's are, the head not
     n, W, anim = clip_worlds(path, "re_gu")
@@ -290,11 +296,13 @@ def test_ashley_moves_unchanged_none_go_in_the_mod_and_a_take_brings_its_motion(
     t2 = tmp_path / "take"
     t2.mkdir()
     got, out, saved, said = run_blender(t2, addon_zip, "starter", 0, iso, "sh_f_t")
-    assert got["take"] == "sh_f_t.001" and got["changed"] == ["sh_f_t", "sh_f_t.1"], got
-    g, _ = glb.read(str(out.parent / "starter" / "motions.glb"))
+    assert (got["take"], got["again"]) == ("sh_f_t.001", "sh_f_t.1")
+    assert got["changed"] == ["sh_f_t", "sh_f_t.1", "sh_f_t.2"], got
+    path = str(out.parent / "starter" / "motions.glb")
+    g, _ = glb.read(path)
     anims = {a["name"]: a for a in g["animations"]}
-    assert set(anims) == {"sh_f_t", "sh_f_t.1"}
+    assert set(anims) == {"sh_f_t", "sh_f_t.1", "sh_f_t.2"}
     assert anims["sh_f_t.1"].get("extras") == {"racket": False} and "extras" not in anims["sh_f_t"]
     want = hst_disc.motions(iso, 0, only=["sh_f_t"])[1]["sh_f_t"].frames
-    assert all(lvl == "OK" for lvl, _ in mod_motions.check(str(out.parent / "starter" / "motions.glb"),
-                                                             {"sh_f_t": want}))
+    assert all(lvl == "OK" for lvl, _ in mod_motions.check(path, {"sh_f_t": want}))
+    assert check.check(path)  # check.py takes a motions.glb too

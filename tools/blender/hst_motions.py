@@ -305,8 +305,15 @@ def motion_actions():
 def changed(rig=None):
     """The motion actions that differ from the disc's: [(action, glb name, motion)]; a take whose motion itself is
     unchanged brings that motion along (the game refuses a take without its motion)."""
-    acts = motion_actions()
-    out = [(a, e, m) for a, e, m in acts if not a.get("hst_original") or fingerprint(a) != a["hst_original"]]
+    # `sh_f_t.001` and `sh_f_t.1` are both take 1: the later one (by name) takes the next free number
+    taken, acts = set(), []
+    for a, e, m in sorted(motion_actions(), key=lambda x: x[0].name):
+        k = 1
+        while e in taken:
+            e, k = f"{m}.{k}", k + 1
+        taken.add(e)
+        acts.append((a, e, m))
+    out =[(a, e, m) for a, e, m in acts if not a.get("hst_original") or fingerprint(a) != a["hst_original"]]
     names = {e for _, e, _ in out}
     for _, e, m in list(out):
         if e != m and m not in names:

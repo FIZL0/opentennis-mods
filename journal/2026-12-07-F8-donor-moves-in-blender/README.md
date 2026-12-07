@@ -38,8 +38,13 @@ Nothing from the disc is committed, and nothing from it goes into a mod except t
 - A move counts as changed when a fingerprint of its keys differs from the one stored when it was loaded. The fingerprint covers the values, handles, interpolation, modifiers, and the racket and voice properties.
 - Loading again replaces only the moves that are still as on the disc. Changed ones are kept, and the add-on says which. To get the disc's version back, delete the action.
 - The face goes in the same action as the body (Blender 4.4+ action slots), so one action is one move. The loader therefore needs Blender 4.4 or newer, and says so on older versions.
-- `motions.glb` is checked by its own check, `tools/mod_motions.py check`, because `tools/rerig/check.py` checks models only. `makemod` refuses the mod on a FAIL.
+- `motions.glb` is checked by `tools/mod_motions.py check`, and `tools/rerig/check.py` now takes a `motions.glb` too (a file with clips and no skin) and runs that check. `makemod` refuses the mod on a FAIL.
 - Moves from another Donor than the mod's (the Donor was changed after loading): `makemod` gives a WARN and says what to do.
+- The four reactions (`re_gu`, `re_di` and their `_set` forms) may be shorter than the donor's, as standard §6 allows, so the check lets them be. The export still pads every changed move, reactions too, to at least the donor's length.
+- "The racket/face/voice extras kept": HST's own clips on the disc carry no racket or voice extras, so there are none to copy. The ones a modder sets on an action (custom properties `racket` = False, `voice` = K) go into the clip, and the face goes along.
+- A copy of a move left as it is (an unedited `sh_f_t.001`) is left out: it would play exactly as the move.
+- Two actions that are both take 1 (`sh_f_t.001` and `sh_f_t.1`) are exported as take 1 and take 2, so no two clips share a name; the check refuses two clips with one name.
+- The costume is now exported in its rest pose and without actions for every mod, not only for mods with changed moves: a move left playing would otherwise be taken for the rest pose.
 
 ## What failed on the way
 
@@ -53,7 +58,7 @@ Nothing from the disc is committed, and nothing from it goes into a mod except t
   - It loads the moves for Ashley (`examples/starter`) and Cody (`examples/starter_cody`) through the installed add-on zip.
   - On Cody it turns the head in `re_gu` and exports. `motions.glb` holds just `re_gu`, and `mod_motions.check` is OK. `check.py` on the costume gives no WARN or FAIL. The feet, hands, hips and racket are where the disc's `re_gu` puts them, within 1 mm, while the head is turned. The face goes along. `makemod` on the saved .blend gives the same `motions.glb`.
   - On Ashley, unchanged: no `motions.glb` and no "motions" in `mod.json`.
-  - On Ashley, with `sh_f_t` changed and a Blender copy `sh_f_t.001` without the racket: `motions.glb` holds `sh_f_t` and `sh_f_t.1`, and the take has the extra `racket` false.
+  - On Ashley, with `sh_f_t` changed, a Blender copy `sh_f_t.001` without the racket and another copy named `sh_f_t.1`: `motions.glb` holds `sh_f_t`, `sh_f_t.1` and `sh_f_t.2`, the take from `sh_f_t.001` has the extra `racket` false, and `check.py` passes the `motions.glb`.
   - The disc's skeletons match `hst_bodies.json` within 1 mm.
   - A file that is not the disc is refused, with a plain message.
   - The check's FAIL cases: shorter than the donor's clip, a take without its motion, a bad take number, an unknown name, and a face weight past 2.
@@ -61,7 +66,7 @@ Nothing from the disc is committed, and nothing from it goes into a mod except t
 - In the game, with `tools/shot.sh` from opentennis and the HST disc: a demo of Cody's Starter with 9 moves changed. The left arm is out, and the head is tilted in `sh_f_t` and in the ready and serve stances.
   - `--mod DIR --motion 16 --shot-at 3` (the character viewer playing `sh_f_t`): left is the plain Starter, right is the changed one. This is the first picture above.
   - `--mod DIR --play --shot-at 8` with `HST_WEATHER=0`: the plain and the changed Starter. The changed one shows 1P at the bottom right, in the serve stance, with the arm out and the head tilted. These are the second and third pictures above.
-- `python3 -m pytest -q tests`: (filled in at the end)
+- `python3 -m pytest -q tests`: 83 passed in 2 min 15 s, before the review fixes; after them `tests/test_motions.py` 13 passed, and `agent-runner done` ran the whole gate again.
 
 ## Not verified
 
