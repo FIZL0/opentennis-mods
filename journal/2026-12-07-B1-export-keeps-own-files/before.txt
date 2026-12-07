@@ -1,0 +1,29 @@
+F.F.
+=================================== FAILURES ===================================
+E   AssertionError: the modder's own files must survive as they were
+    assert {'mod.json': ...\x00\x00\x00'} == {'mod.json': ...\xea\x92\x8f'}
+      
+      Differing items:
+      {'mod.json': b'{\n  "standard": 1,\n  "id": "my_hero",\n  "name": "My Hero",\n  "donor": 3,\n  "hand": "left",\n  "par...se": 3,\n    "override": {}\n  },\n  "ai_row": 5,\n  "face": "morph",\n  "costumes": [\n    "model/c00.glb"\n  ]\n}\n'} != {'mod.json': b'{"standard": 1, "id": "my_hero", "name": "My Hero", "donor": 3, "hand": "left", "params": {"base": 3, "override": {}}, "ai_row": 5, "face": "morph"}'}
+      Left contains 1 more item:
+      {'model/c00.glb': b'glTF\x02\x00\x00\x00\xfc\x99\x05\x00\xb0D\x00\x00JSON{"as'
+                        b'set":{"version":"2.0","gene...
+      
+      ...Full output truncated, use '-vv' to show
+/home/ryha/runs/opentennis-mods/s1/tests/test_makemod.py:184: AssertionError: the modder's own files must survive as they were
+E   AssertionError: the modder's own files must survive as they were
+    assert {'mod.json': ...\x00\x00\x00'} == {'mod.json': ...odder's work"}
+      
+      Differing items:
+      {'mod.json': b'{\n  "standard": 1,\n  "id": "hero",\n  "name": "Hero",\n  "costumes": [\n    "model/c00.glb"\n  ],\n  ...makemod: Ashley is the HST character nearest in height; change donor, params.base and ai_row to play as another"\n}\n'} != {'mod.json': b'{"id": "hero"}'}
+      Left contains 1 more item:
+      {'model/c00.glb': b'glTF\x02\x00\x00\x00\xfc\x99\x05\x00\xb0D\x00\x00JSON{"as'
+                        b'set":{"version":"2.0","generator":"opentennis-mods rerig'
+                        b'"},"scene":0,"scenes":[{"nodes":[0,55]}],"nodes":[{"name'...
+      
+      ...Full output truncated, use '-vv' to show
+/home/ryha/runs/opentennis-mods/s1/tests/test_blender_addon.py:148: AssertionError: the modder's own files must survive as they were
+=========================== short test summary info ============================
+FAILED tests/test_makemod.py::test_a_modders_own_folder_is_never_removed - As...
+FAILED tests/test_blender_addon.py::test_a_modders_own_folder_with_a_mod_json_is_left_alone
+2 failed, 2 passed, 12 deselected in 1.69s

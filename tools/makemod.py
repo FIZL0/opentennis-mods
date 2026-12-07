@@ -41,6 +41,8 @@ ALLOWED = ("json", "glb", "png", "webp", "tm2", "wav", "ogg")
 EXTRA_FILES = ("face.json", "racket.glb", "motions.glb")
 EXTRA_DIRS = ("textures",)  # and every voice*/ folder
 FACES = ("morph", "texture", "none")
+# in a mod folder makemod wrote: the list of the files it wrote, so it never removes one a modder added (B1)
+WROTE = ".makemod"
 
 # Blender's side: export the open .blend to .glb (run as `blender -b FILE.blend --python makemod.py -- --export OUT`)
 EXPORT_FLAG = "--export-glb"
@@ -256,6 +258,42 @@ def extras(src_dir):
     return out
 
 
+def own_files(folder, keep=()):
+    """The files in an existing mod folder that makemod didn't write (a .blend, a painted PNG, notes), by their path
+    in it: a folder with any is the modder's own and is never removed. What makemod wrote is the folder's WROTE list;
+    with none, only mod.json and model/cNN.glb. A folder that is one of `keep` (the mod.json's or a model's own
+    folder) counts as the modder's whole. [] when the folder can be replaced (or isn't there)."""
+    if not os.path.isdir(folder):
+        return []
+    if any(os.path.samefile(folder, k) for k in keep if os.path.isdir(k)):
+        return sorted(os.listdir(folder)) or ["(the folder itself)"]
+    try:  # what makemod wrote there, as it listed it
+        with open(os.path.join(folder, WROTE), encoding="utf-8") as f:
+            wrote = {line.strip() for line in f if line.strip()} | {WROTE}
+    except OSError:
+        wrote = None  # a folder from before the list: only mod.json and the costumes are surely makemod's
+    own = []
+    for base, _, files in os.walk(folder):
+        for f in files:
+            rel = os.path.relpath(os.path.join(base, f), folder).replace(os.sep, "/")
+            if wrote is not None:
+                mine = rel in wrote
+            else:
+                mine = rel == "mod.json" or re.fullmatch(r"model/c\d+\.glb", rel)
+            if not mine:
+                own.append(rel)
+    return sorted(own)
+
+
+def write_wrote(folder):
+    """List every file in the mod folder makemod just wrote, in the folder's WROTE file (not a type the zip takes)."""
+    rels = []
+    for base, _, files in os.walk(folder):
+        rels += [os.path.relpath(os.path.join(base, f), folder).replace(os.sep, "/") for f in files]
+    with open(os.path.join(folder, WROTE), "w", encoding="utf-8") as f:
+        f.write("".join(r + "\n" for r in sorted(rels)))
+
+
 def write_zip(folder, path):
     """The mod folder as a zip the game takes: mod.json at the top, only allowed file types, no folder entries."""
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
@@ -361,10 +399,19 @@ def make(models, mod_path=None, out_dir=None, name=None, height=None):
             raise Problem("The game would refuse this mod's mod.json (the FAIL lines above).",
                           f"Fix {mod_path or 'mod.json'} and run this again.")
 
-        if os.path.isdir(folder):
-            shutil.rmtree(folder)
-        shutil.copytree(stage, folder)
         zpath = folder + ".zip"
+        own = own_files(folder, [os.path.dirname(m) for m in models] + ([src_dir] if src_dir else []))
+        if own:  # never remove a modder's own files: the zip alone is written
+            write_zip(stage, zpath)
+            shown = ", ".join(own[:3]) + (f" and {len(own) - 3} more" if len(own) > 3 else "")
+            say("WARN", f"the mod's folder wasn't written: {folder} is there already and holds your own files "
+                        f"({shown}), so it is left as it is. The zip has everything.")
+            say("", f"  what to do: to get the folder too, give another --out (or a mod.json with another id)")
+            return None, zpath
+        if os.path.isdir(folder):
+            shutil.rmtree(folder)  # an earlier export of this mod: only files makemod writes
+        shutil.copytree(stage, folder)
+        write_wrote(folder)
         write_zip(folder, zpath)
         return folder, zpath
     finally:
@@ -408,7 +455,7 @@ def main(argv=None):
         if p.todo:
             say("", f"what to do: {p.todo}")
         return 1
-    say("DONE", f"mod folder {folder}")
+    say("DONE", f"mod folder {folder}" if folder else "mod zip (its folder wasn't written, see WARN above)")
     say("", f"zip {zpath}: in the game, Mods > Add mod and pick this file")
     return 0
 

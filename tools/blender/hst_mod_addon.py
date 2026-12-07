@@ -110,12 +110,15 @@ class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
                     return self._failed(context, said.getvalue(), p.what, p.todo)
             shutil.copyfile(zpath, out)
             keep = os.path.join(os.path.dirname(out), os.path.basename(folder))
-            if os.path.isdir(keep) and not os.path.isfile(os.path.join(keep, "mod.json")):
-                self.report({"WARNING"}, f"The mod's folder wasn't written: {keep} is there already and isn't a "
-                                         f"mod. The zip has everything.")
+            mine = [os.path.dirname(os.path.abspath(p)) for p in (bpy.data.filepath, mod_json) if p]
+            own = makemod.own_files(keep, mine)
+            if own:  # never remove the modder's own files (their .blend, a painted texture)
+                shown = ", ".join(own[:3]) + (f" and {len(own) - 3} more" if len(own) > 3 else "")
+                self.report({"WARNING"}, f"The mod's folder wasn't written: {keep} is there already and holds your "
+                                         f"own files ({shown}), so it is left as it is. The zip has everything.")
                 keep = None
             else:
-                shutil.rmtree(keep, ignore_errors=True)  # an earlier export of this mod
+                shutil.rmtree(keep, ignore_errors=True)  # an earlier export of this mod: only files an export writes
                 shutil.copytree(folder, keep)
         except Exception as e:  # noqa: BLE001  anything else still gets a plain message, not a traceback popup
             return self._failed(context, said.getvalue(), f"The mod couldn't be made ({type(e).__name__}: {e}).",
