@@ -22,8 +22,34 @@ ticked. This adds File > Export > HST mod (.zip).
 
 ## Step 2: Copy the example
 
-Copy the folder `examples/starter` to a new folder, for example `my_work`, so the original stays. Do not give it
-the same name as your mod's id (step 3). Keep `mod.json` next to `starter.blend`. In Blender, open `starter.blend` from your copy with File > Open.
+Copy the folder for the character you play as to a new folder, for example `my_work`, so the original stays. Do not
+give it the same name as your mod's id (step 3). Each character has a Starter with its own body, so pick yours:
+
+| You play as | Copy this folder |
+|---|---|
+| Ashley, Jun or Momoko | `examples/starter` |
+| Cody or Kent | `examples/starter_cody` |
+| Kaito | `examples/starter_kaito` |
+| JJ | `examples/starter_jj` |
+| Carol | `examples/starter_carol` |
+| Big Chief | `examples/starter_big_chief` |
+| Miranda | `examples/starter_miranda` |
+| Lola | `examples/starter_lola` |
+| Will | `examples/starter_will` |
+| Gloria | `examples/starter_gloria` |
+| Suzuki | `examples/starter_suzuki` |
+
+The folder holds `starter.blend` (in `examples/starter`) or `starter_<name>.blend` (in `examples/starter_<name>`),
+and `mod.json`.
+Keep `mod.json` next to the .blend. In Blender, open the .blend from your copy with File > Open.
+
+The copy's Donor is already set to its character, so you can skip the Donor menu for most characters. Jun, Momoko and
+Kent have Ashley's or Cody's body, so for them, and any time you want to switch character, use the Donor menu. In
+Blender, press N with the mouse over the 3D view and open the "HST mod" tab; the export window (File > Export >
+HST mod (.zip)) has the same menu. Picking a character reshapes the rig to that character's proportions and sets its
+donor, so its moves, faces, AI and stats come with it.
+
+In the steps below, `starter.blend` and `examples/starter` mean the .blend and the folder you copied.
 
 ## Step 3: Change things (any or all)
 
@@ -45,7 +71,7 @@ On the Head, leave "Basis" selected under Shape Keys (it already is). The others
 
 **Name.** Open `mod.json` in your copy with a text editor. Change:
 
-- `"id"`: letters, digits, `_` or `-`, for example `"my_hero"`. This keeps it apart from Starter.
+- `"id"`: letters, digits, `_` or `-`, for example `"my_hero"`. This keeps it apart from the Starter you copied.
 - `"name"`: what the game shows.
 - `"source"`: the heading it appears under on the Character Selection screen.
 
@@ -53,7 +79,7 @@ Leave the rest.
 
 ## Step 4: Export the zip
 
-File > Save, then File > Export > HST mod (.zip). Save it **in the same folder as your `starter.blend`**, for
+File > Save, then File > Export > HST mod (.zip). Save it **in the same folder as your .blend**, for
 example as `my_hero.zip`. Blender says it was saved. A folder named after the id is also written beside the zip.
 The export only replaces a folder of that name that holds nothing but what an earlier export wrote. If that folder
 holds anything else, such as your `.blend`, a painted texture or notes, it is left as it is and Blender warns that
@@ -80,7 +106,7 @@ If the export fails, a popup "The HST mod wasn't made" lists problems from the c
 | "≤4 weights" | In Weight Paint mode: Weights > Limit Total (4), then Weights > Normalize All. |
 | "face channels" or "blink_eye" (warnings) | A face channel was deleted from Head, so the face won't move for it. |
 | "has no armature" | A mesh lost its link to the HST skeleton. Start from `starter.blend`. |
-| "mod.json ... can't be read as JSON" | A missing quote or comma. Compare with `examples/starter/mod.json`. |
+| "mod.json ... can't be read as JSON" | A missing quote or comma. Compare with the `mod.json` you copied. |
 | In the game: "Not installed: ... can be in a mod" | You zipped it by hand. Use the zip that Export made. |
 | No "HST mod (.zip)" in File > Export | Tick the add-on in Preferences. |
 

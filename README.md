@@ -32,6 +32,11 @@ blender -b --python tools/makemod.py -- MODEL.blend           # with Blender's o
 
 `python3 tools/makemod.py --help` lists the options (extra costumes, your own mod.json, name, height).
 
+No model of your own? Copy the Starter with the body of the character you play as: `examples/starter` (Ashley's, also
+Jun's and Momoko's) or `examples/starter_<name>/` (one for each other body; Kent shares Cody's). With the add-on below,
+the Donor menu (press N over the 3D view and open the "HST mod" tab) reshapes the Starter to another character's body
+and makes them the donor. [MAKE-A-MOD.md](MAKE-A-MOD.md) goes through it step by step.
+
 Or export from Blender with the add-on:
 
 1. Build the add-on zip with `python3 tools/makemod.py --addon-zip hst_mod_addon.zip` (a built one is already at the
@@ -41,7 +46,7 @@ Or export from Blender with the add-on:
 
    ![Blender's Export menu, with HST mod (.zip) at the bottom](docs/images/blender-export-menu.png)
 
-3. Pick the folder and file name, then press Export HST mod. The options at the side are mod.json, Name and Hip height.
+3. Pick the folder and file name, then press Export HST mod. The options at the side are mod.json, Name, Hip height and Donor.
 
    ![Blender's export window: the file name Starter.zip, the mod.json, Name and Hip height options, and the Export HST mod button](docs/images/blender-export-window.png)
 
