@@ -3,6 +3,9 @@
 For someone who has never made a mod. You copy an example character, change it a little, and load it into
 Hot Shots Tennis Rust. No coding, Python or discs are needed for the mod-making itself.
 
+Hot Shots Tennis Rust and OpenTennis (the name on the download page, the files and the title screen) are the same
+game; its Mac download is for Apple Silicon only (M1 and later).
+
 ## What you need
 
 - A Windows, Mac or Linux computer.
@@ -36,6 +39,8 @@ the same name as your mod's id (step 3). Keep `mod.json` next to `starter.blend`
 Shorts, Shoe.L, Shoe.R, ...). Move the mouse over the 3D view, press Tab (Edit Mode), A (select all), then S to
 resize or G to move. Click to confirm, then press Tab again. Do both the .L and .R part so they stay even.
 Change the shape only in Edit Mode, not by moving the whole part outside it.
+Hair sits on Head, so resize or move them together: click Head in the list, Ctrl+click Hair, then press Tab and
+carry on as above. A bigger Head on its own swallows the Hair and your character comes out bald.
 On the Head, leave "Basis" selected under Shape Keys (it already is). The others are the face expressions.
 
 **Name.** Open `mod.json` in your copy with a text editor. Change:
@@ -79,8 +84,13 @@ If the export fails, a popup "The HST mod wasn't made" lists problems from the c
 | In the game: "Not installed: ... can be in a mod" | You zipped it by hand. Use the zip that Export made. |
 | No "HST mod (.zip)" in File > Export | Tick the add-on in Preferences. |
 
-Optional, to look at a mod without the menus (folder, not zip):
-`hst "Hot Shots Tennis (USA).iso" --inspect PATH/my_work/my_hero`
+Optional, to look at a mod without the menus (folder, not zip). In a terminal, in the folder where you unzipped
+the game, with your own disc image's path and the mod folder's path:
+
+- Windows (PowerShell): `.\opentennis.exe "Hot Shots Tennis (USA).iso" --inspect PATH\my_work\my_hero`
+- Linux: `./opentennis "Hot Shots Tennis (USA).iso" --inspect PATH/my_work/my_hero`
+- Mac (from any folder, once OpenTennis is in Applications):
+  `/Applications/OpenTennis.app/Contents/MacOS/opentennis "Hot Shots Tennis (USA).iso" --inspect PATH/my_work/my_hero`
 
 ## What not to do
 
