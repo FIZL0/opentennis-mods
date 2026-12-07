@@ -134,7 +134,7 @@ that character's proportions, and the export writes `donor`, `params.base`, `ai_
 **By hand.** In `mod.json`, set `"donor"`, `"base"` (inside `"params"`) and `"ai_row"` to the character's number, and
 `"hand"` to `"left"` for Carol and Will, `"right"` for the others. Edit the exported folder's `mod.json`
 (`my_work/my_hero/mod.json`), then play that folder with the command in Step 5. Each export writes the folder again,
-and Blender's export puts the Donor menu's pick over these lines. This does not reshape the body, so choose a Donor
+and each export (Blender's, or `makemod.py` on the .blend) puts the Donor menu's pick over these lines. This does not reshape the body, so choose a Donor
 with the same or nearly the same size as your Starter's.
 
 | Number | Name | Hip height (m) | Starter folder |
