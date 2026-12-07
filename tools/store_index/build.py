@@ -14,7 +14,7 @@ main's mods first, then each PR's, newest first, not merged (the game merges and
 A rebuild reuses the last index: a PR whose head commit is the same isn't read again, and a main folder whose tree
 id is the same keeps its meta. So a rebuild with nothing new costs ~4 API calls.
 
-Runs from the webhook Space (space/app.py, on every store change) and hourly from .github/workflows/store-index.yml.
+Runs from the webhook Space (space/app.py, on every store change) and every 5 minutes from .github/workflows/store-index.yml.
 HF_TOKEN: a token that can write the dataset. `python build.py --dry-run` prints it instead of committing.
 """
 
