@@ -1,0 +1,2 @@
+E       AssertionError: cut off beside the Donor menu (over 34 characters): ['Reshapes Starter_Rig to them, and sets mod.json']
+E       assert not ['Reshapes Starter_Rig to them, and sets mod.json']
