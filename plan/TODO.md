@@ -4,7 +4,6 @@
 
 ### Follow-ups
 
-- [ ] **B5** (follow-up, low) examples/starter: in the released game (v2.2.0, the --inspect view and the Mods preview, seen on starter_lola) a Starter's bare thigh pokes through the top of its shorts in the idle pose, so the example mod looks glitched. Fix the shorts in examples/starter/make_blend.py so no skin shows through them, then rebuild every Starter .blend (examples/starter and each examples/starter_<name>). Check: python3 -m pytest -q tests passes, and a screenshot of the released game's --inspect view of a rebuilt Starter shows no skin through the shorts. | files: examples/**, tests/test_example.py
 ### Parked
 
 - [ ] **D9** (follow-up, later) MAKE-A-MOD.md step 5: once opentennis's mod test mode (--mod-test, opentennis F104) is in a released game, add --mod-test to the play command and name its two keys. D7 left it out because it had not landed. Check: run the command on a copy of examples/starter with the released game; screenshots in the journal. | files: MAKE-A-MOD.md
