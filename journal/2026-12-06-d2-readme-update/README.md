@@ -20,4 +20,6 @@ Failed attempts: none.
 - "HST loads mods from `mods/`, Add mod, `--mod`, and has a mod store" comes from the HST repo's docs and journals;
   the game was not run.
 - The `makemod.py` commands were not run on a model here (only `--help`); F1's tests cover them.
-- The expert band and edge clamp bullets under Status were left as they were; the mods were not re-measured.
+- Status bullets: every character mod has stats, `ai_row`, `motions.glb` and a racket, and only Anya and Wendy are
+  outside the expert band (read from `out/mods/*/mod.json`); `package.py` still runs the edge clamp. The stat values,
+  racket uniqueness and head shrink were not re-measured.

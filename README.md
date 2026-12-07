@@ -186,13 +186,13 @@ bone as `spring.oob`.
 
 ## Status
 
-- **Rerigged:** 461 models from four games (Fore! 192, Get a Grip 30, Open Tee 2 22, Out of Bounds 217), all passing
+- **Rerigged:** 461 models from four games (Fore! 192, Get a Grip 30, Open Tee 2 22 with Gloria's second, Out of Bounds 217), all passing
   `check.py`, packaged as 80 character mods. Also 16 Get a Grip courts, 12 chair umpires (8 Get a Grip, 4 HST) and
   Bigger Chief.
 - **Spot-checked by eye:** HST motions on one character from each game and on edge cases (a very small
   character, one with no neck bone).
 - **Every game's mods** now carry stats ranked onto `TParam` (`params.override`, with `params_why`), an
-  `ai_row` where the game names a play style, voices sorted into HST's programs (`voice_why` says which are
+  `ai_row` where the game names a play style, voices sorted into HST's programs (the golf mods' `voice_why` says which are
   heuristic), each game's own point/set reactions as `motions.glb`, a racket per mod (no two of a game alike: Get a Grip's, else one of HST's by `disc_racket`), and HST-size
   scaling with a head shrink. Per-game data modules: `tools/rerig/{gag_stats,fore_data,oob_data,opentee_data}.py`.
 - **Expert band** (opentennis B182): every mod but Anya and Wendy then has its power, spin, control, speed,
@@ -203,6 +203,4 @@ bone as `spring.oob`.
   `version`), so no seam shows down the middle of a mirrored face.
 - **Still open** (also listed per character in each `mod.json` `todo`):
   - confirming handedness (golf mods with a left glove are already left-handed and pre-mirrored, `tools/rerig/mirror.py`);
-  - checking by ear which voice lines belong in programs 1 and 2 (`st_ji`/`st_nb`).
-
 Known gaps for each game are in `notes/<game>.md`.
