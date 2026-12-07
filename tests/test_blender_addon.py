@@ -38,10 +38,10 @@ elif scene.endswith(".glb"):
 else:  # no armature: a plain cube
     bpy.ops.mesh.primitive_cube_add()
 assert hst_mod_addon.menu_export in bpy.types.TOPBAR_MT_file_export.draw._draw_funcs, "not in File > Export"
-try:
-    print("RESULT", bpy.ops.export_scene.hst_mod(filepath=out))
-except RuntimeError as e:  # an operator that reports an error raises it, with the report, when a script calls it
-    print("REFUSED", e)
+result = bpy.ops.export_scene.hst_mod(filepath=out)
+print("RESULT", result)
+if result == {"CANCELLED"}:  # refused with WARNING reports (an ERROR one would put Blender's box over the popup)
+    print("REFUSED")
     # the popup (shown only with a window): draw its rows on a stand-in menu
     class Layout:
         def label(self, text, icon):
@@ -106,7 +106,8 @@ def test_export_operator_makes_a_mod_check_passes(setup, tmp_path):
 def test_no_armature_is_refused_in_plain_words(setup, tmp_path):
     out = tmp_path / "cube.zip"
     said = blender(setup, "cube", str(out))
-    assert "REFUSED Error: cube.glb has no armature" in said, said  # the report line
+    assert "RESULT {'CANCELLED'}" in said, said
+    assert "Info: The HST mod wasn't made: cube.glb has no armature" in said, said  # the report line (status bar)
     assert "POPUP ERROR cube.glb has no armature" in said, said
     assert "POPUP BLANK1 what to do: Parent the mesh to an armature" in said, said
     assert "Traceback" not in said
@@ -116,10 +117,14 @@ def test_no_armature_is_refused_in_plain_words(setup, tmp_path):
 def test_check_fail_is_shown_with_what_to_do(setup, tmp_path):
     out = tmp_path / "giant.zip"
     said = blender(setup, "giant:" + setup[2], str(out))
-    assert "REFUSED Error:" in said, said
+    assert "REFUSED" in said, said
     assert "POPUP CANCEL costume 0 (giant.glb): Bip01 height" in said, said
     assert "POPUP BLANK1 what to do: Scale the character in Blender" in said, said
-    assert "POPUP ERROR The game would refuse this mod" in said, said
+    assert "POPUP ERROR The game would refuse this mod (the problems above)." in said, said
+    # in Blender's words, not makemod's command line (seen on screen, F5)
+    assert "set Hip height to 0.8 m in the export's options" in said, said
+    assert "POPUP BLANK1 what to do: Fix those in Blender and export again." in said, said
+    assert not [line for line in said.splitlines() if line.startswith("POPUP") and "--" in line], said
     assert not out.exists()
 
 

@@ -12,6 +12,7 @@ one. Problems show in Blender's status bar and in a popup, with what to do.
 import contextlib
 import io
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -59,8 +60,26 @@ def _lines(said):
         if kind not in KINDS or kind == "..." or not text:  # Blender's own log lines, progress
             continue
             continue
-        out.append((kind, text))
+        out.append((kind, for_blender(text)))
     return out
+
+
+# makemod's advice is worded for its terminal use; in Blender the same is done in the export's options
+BLENDER_WORDS = [
+    (re.compile(r"give --height ([\d.]+) \(metres from the floor to the hips\)"),
+     r"set Hip height to \1 m in the export's options (metres from the floor to the hips)"),
+    (re.compile(r"run this again with --mod"), "export again with it picked as mod.json in the export's options"),
+    (re.compile(r"give another --out"), "pick another folder"),
+    (re.compile(r"run this again"), "export again"),
+    (re.compile(r"the FAIL lines above"), "the problems above"),
+]
+
+
+def for_blender(text):
+    """makemod's words for its command line -> what to do in Blender's export instead."""
+    for pattern, words in BLENDER_WORDS:
+        text = pattern.sub(words, text)
+    return text
 
 
 KINDS = ("", "OK", "WARN", "FAIL", "NOTE", "DONE")  # what makemod.say() prints; a Problem is taken as it is
@@ -129,20 +148,25 @@ class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
         for kind, text in _lines(said.getvalue()):
             if kind == "WARN":
                 self.report({"WARNING"}, text)
-        self.report({"INFO"}, f"HST mod saved: {out} (in the game: Mods > Add mod, pick this file)."
-                              + (f" Its folder, to edit its mod.json: {keep}" if keep else ""))
+        # the full paths first (Info editor, console), then a line short enough for the status bar, which cuts the
+        # middle out of a long one (seen on screen, F5): the last report is the one the status bar shows
+        self.report({"INFO"}, f"HST mod saved: {out}" + (f"; its folder, to edit its mod.json: {keep}" if keep else ""))
+        self.report({"INFO"}, f"HST mod saved as {os.path.basename(out)}. In the game: Mods > Add mod, pick this file."
+                              + (f" Its folder: {os.path.basename(keep)}, beside it." if keep else ""))
         return {"FINISHED"}
 
     def _failed(self, context, said, what, todo):
         global last_popup
         lines = [(k, t) for k, t in _lines(said) if k in ("FAIL", "")]
+        what, todo = for_blender(what), for_blender(todo or "")
         lines += [("PROBLEM", what)] + ([("", f"what to do: {todo}")] if todo else [])
         warns = [(k, t) for k, t in _lines(said) if k == "WARN"]
-        head = what
+        # INFO, not ERROR or WARNING: when a cancelled operator has those, Blender opens its own "Report" box right
+        # over this popup (seen on screen, F5). The popup is the error; the status bar keeps the headline.
         for kind, text in lines + warns:
             if kind in ("FAIL", "WARN"):
-                self.report({"ERROR" if kind == "FAIL" else "WARNING"}, text)
-        self.report({"ERROR"}, head.splitlines()[0])
+                self.report({"INFO"}, text)
+        self.report({"INFO"}, "The HST mod wasn't made: " + what.splitlines()[0])
         last_popup = popup_rows(lines + warns)
         if not bpy.app.background:
             context.window_manager.popup_menu(draw_popup, title="The HST mod wasn't made", icon="ERROR")

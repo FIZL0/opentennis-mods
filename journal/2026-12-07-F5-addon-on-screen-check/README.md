@@ -1,0 +1,46 @@
+# F5: on-screen check of the Blender add-on's export (report line and error popup)
+
+F3 skipped the check of the add-on's report line and error popup in a Blender window. This run did it, and fixed what the screen showed.
+
+## What I did
+
+- Task: run F3's skipped on-screen check. Blender with a window, install the add-on from the repo-root hst_mod_addon.zip, run File > Export > HST mod (.zip) on a good rig and on a rig Check fails, screenshot the report line and the error popup. Fix tools/blender/hst_mod_addon.py if the popup isn't plain words or doesn't fit.
+- Where: not on the person's live Hyprland screen (grim only captures what is visible, and opening Blender there would cover their work). It ran in a headless sway desktop on this machine, sized like the person's monitor: 3840x2160 at scale 1.6 (2400x1350 points). Real Blender 5.3.0 window, OpenGL backend (the default Vulkan drew black frames under the software compositor). The add-on was installed with Install-from-Disk's operator from the repo-root zip, into a throwaway Blender settings folder; the person's own Blender settings were not touched.
+- Scripts are in this folder: run.sh, drive.py, sway.conf. Run with `bash run.sh good|giant examples/starter/starter.blend`.
+- Good rig: examples/starter/starter.blend. Failing rig: the same file scaled 3x. Check FAILs it (Bip01 height 2.483 m, HST 0.58–0.95).
+- Steps driven inside Blender: File > Export menu opened (it shows "HST mod (.zip)"); the export's file browser opened; its Export button pressed (file.execute in the browser). grim took a screenshot at each step.
+
+## What the screen showed, and the fixes
+
+All fixes are in tools/blender/hst_mod_addon.py.
+
+1. Good rig: Starter.zip and its folder were written, but the status bar cut the middle out of the long success line ("HST mod saved: /home/……/out-good/starter"), so "in the game: Mods > Add mod, pick this file" was lost. Fix: the full paths go in an earlier report (Info editor, console). The last report, the one the status bar shows, is short: "HST mod saved as Starter.zip. In the game: Mods > Add mod, pick this file. Its folder: starter, beside it."
+2. Failing rig: Blender opened its own "Report: Error" box right over the add-on's popup "The HST mod wasn't made", hiding half of it. WARNING-level reports did not help: Blender still opened its box ("Report: Warning"), because it does so for a cancelled operator with any warning or error. Fix: the failure lines are reported at INFO level, so the add-on's popup is the only one. The status bar shows "The HST mod wasn't made: <headline>".
+3. The popup's "what to do" told a Blender user to "give --height 0.8", a makemod.py command-line option. Fix: for_blender() rewrites makemod's command-line wording into Blender's:
+   - "set Hip height to 0.8 m in the export's options"
+   - "run this again" becomes "export again"
+   - "run this again with --mod" becomes "export again with it picked as mod.json in the export's options"
+   - "give another --out" becomes "pick another folder"
+   - "the FAIL lines above" becomes "the problems above"
+
+After the fixes there is one popup, opened at the pointer (placed where the Export button is), about 870 of 2400 points wide, inside the screen, all in plain words. Screenshots: 1-export-menu-and-browser.jpg, 2-good-rig-report-line.png, 3-failing-rig-popup.jpg, 4-failing-rig-popup-closeup.png.
+
+- hst_mod_addon.zip at the repo root was rebuilt with `python3 tools/makemod.py --addon-zip hst_mod_addon.zip`.
+- tests/test_blender_addon.py was updated: the operator now returns CANCELLED with INFO reports instead of raising on an ERROR report. New asserts check the Blender wording and that no "--" appears in popup rows.
+- `python3 -m pytest tests/test_blender_addon.py`: 11 passed.
+
+## Tried and failed
+
+- Vulkan backend: black screenshots. Switched to OpenGL.
+- wtype Return to press Export in the browser: nothing happened (headless desktop, no keyboard focus). Export was pressed from inside Blender instead.
+- `swaymsg seat - cursor set`: no effect (no pointer device). Blender's window.cursor_warp was used instead.
+
+## Not verified
+
+- **The person's own Hyprland desktop**: checked on a headless sway desktop of the same size and scale, so their screen was not covered. Hyprland's window decorations and placement may differ slightly. Blender opened the file browser as a separate window there; on Hyprland it may tile instead.
+- **Real mouse clicks** on the menus and the Export button: Blender's own operators drove them instead, as the headless desktop has no input devices.
+- **An export that succeeds with Check WARN lines**: Blender may then show its own "Report: Warning" box. Not seen, since the starter rig has no warnings. MAKE-A-MOD.md line 68 says warnings show in the status bar, but the status bar shows the last report, the success line.
+
+## Next
+
+If the person wants this on their real screen, a Hyprland headless output (`hyprctl output create headless`) would run the same check on Hyprland itself.
