@@ -28,10 +28,35 @@ folder plus a `.zip` for Add mod. No discs are needed.
 ```sh
 python3 tools/makemod.py MODEL.blend                          # or a .glb exported from Blender
 blender -b --python tools/makemod.py -- MODEL.blend           # with Blender's own Python
-python3 tools/makemod.py --addon-zip hst_mod_addon.zip        # Blender add-on: File > Export > HST mod (.zip)
 ```
 
 `python3 tools/makemod.py --help` lists the options (extra costumes, your own mod.json, name, height).
+
+Or export from Blender with the add-on:
+
+1. Build the add-on zip with `python3 tools/makemod.py --addon-zip hst_mod_addon.zip` (a built one is already at the
+   repo root). In Blender, open Edit > Preferences > Add-ons, click the down-arrow at the top right, choose Install from
+   Disk..., and pick the zip. Tick "HST mod (.zip)" if it isn't ticked.
+2. Choose File > Export > HST mod (.zip).
+
+   ![Blender's Export menu, with HST mod (.zip) at the bottom](docs/images/blender-export-menu.png)
+
+3. Pick the folder and file name, then press Export HST mod. The options at the side are mod.json, Name and Hip height.
+
+   ![Blender's export window: the file name Starter.zip, the mod.json, Name and Hip height options, and the Export HST mod button](docs/images/blender-export-window.png)
+
+4. Read the result. A good rig shows this line in the status bar:
+
+   ![Status bar: "HST mod saved as Starter.zip. In the game: Mods > Add mod, pick this file. Its folder: starter, beside it."](docs/images/blender-export-saved.png)
+
+   A failing rig shows a popup, "The HST mod wasn't made", that says what to fix. Fix it in Blender and export again.
+
+   ![Popup: "The HST mod wasn't made", listing costume 0 with Bip01 height 2.483 m and what to do](docs/images/blender-export-failed.png)
+
+5. Play it: in the game, go to Mods > Add mod and pick the zip. Here is the example mod `examples/starter` in the game's
+   inspect view, posed with a racket (not a match):
+
+   ![The starter character in the game's inspect view, in a blue shirt and white shorts with a red racket](docs/images/starter-in-game.png)
 
 ## Layout
 
