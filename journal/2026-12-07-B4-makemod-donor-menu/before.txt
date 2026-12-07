@@ -1,0 +1,15 @@
+>       assert (mod["donor"], mod["params"]["base"], mod["ai_row"], mod["hand"]) == (carol, carol, carol, "left")
+E       AssertionError: assert (0, 0, 0, 'right') == (6, 6, 6, 'left')
+E         
+E         At index 0 diff: 0 != 6
+E         Use -v to get more diff
+
+tests/test_makemod.py:273: AssertionError
+----------------------------- Captured stdout call -----------------------------
+...     costume 0 (starter.blend): exporting from Blender
+...     costume 0 (starter.blend): fitting onto the HST skeleton
+DONE    mod folder /tmp/pytest-of-ryha/pytest-53/test_blend_takes_the_donor_pic0/out/starter
+        zip /tmp/pytest-of-ryha/pytest-53/test_blend_takes_the_donor_pic0/out/starter.zip: in the game, Mods > Add mod and pick this file
+=========================== short test summary info ============================
+FAILED tests/test_makemod.py::test_blend_takes_the_donor_picked_in_the_donor_menu
+1 failed, 13 deselected in 2.01s

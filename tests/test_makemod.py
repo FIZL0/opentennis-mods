@@ -239,6 +239,43 @@ def test_runs_under_blenders_python(blender_files, tmp_path):
     zip_ok(str(tmp_path / "hero.zip"))
 
 
+# the Donor menu, as the add-on does it: the scene's hst_donor set and Starter_Rig reshaped to that character
+PICK_DONOR = """
+import os, sys, bpy
+src, n, out = sys.argv[sys.argv.index("--") + 1:]
+sys.path.insert(0, os.path.join({root!r}, "tools", "blender"))
+import hst_bodies
+bpy.ops.wm.open_mainfile(filepath=src)
+scene = bpy.context.scene
+scene["hst_donor"] = int(n)
+hst_bodies.reshape(scene.objects["Starter_Rig"], int(n))
+bpy.ops.wm.save_as_mainfile(filepath=out)
+"""
+
+
+def test_blend_takes_the_donor_picked_in_the_donor_menu(tmp_path):
+    """The Starter .blend with Carol picked in the Donor menu, its mod.json (Ashley's) beside it: makemod writes
+    Carol as donor, params.base and ai_row, with her hand, as the add-on's export does."""
+    if not os.path.isfile(BLENDER) and not shutil.which(BLENDER):
+        pytest.skip("no Blender on this machine")
+    src = tmp_path / "my_work"
+    src.mkdir()
+    shutil.copy(os.path.join(ROOT, "examples/starter/mod.json"), src / "mod.json")
+    script = tmp_path / "pick_donor.py"
+    script.write_text(PICK_DONOR.replace("{root!r}", repr(ROOT)))
+    carol = 6
+    r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python", str(script), "--",
+                        os.path.join(ROOT, "examples/starter/starter.blend"), str(carol), str(src / "starter.blend")],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and (src / "starter.blend").is_file(), r.stdout + r.stderr
+    assert makemod.main([str(src / "starter.blend"), "--out", str(tmp_path / "out")]) == 0
+    mod = json.loads((tmp_path / "out" / "starter" / "mod.json").read_text())
+    assert (mod["donor"], mod["params"]["base"], mod["ai_row"], mod["hand"]) == (carol, carol, carol, "left")
+    with zipfile.ZipFile(tmp_path / "out" / "starter.zip") as z:
+        zmod = json.loads(z.read("mod.json"))
+    assert (zmod["donor"], zmod["params"]["base"], zmod["ai_row"], zmod["hand"]) == (carol, carol, carol, "left")
+
+
 def test_plain_words_for_a_bad_mod_json(blender_files, tmp_path, capsys):
     _, out_glb, _ = blender_files
     bad = tmp_path / "mod.json"

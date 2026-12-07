@@ -98,6 +98,13 @@ def export_open_blend(out):
     finally:
         for arm, pos in was:
             arm.pose_position = pos
+    donor_side = donor_sidecar(out)
+    if os.path.isfile(donor_side):
+        os.remove(donor_side)
+    picked = bpy.context.scene.get(DONOR)  # the add-on's Donor menu (or the Starter's make_blend.py)
+    if picked is not None:
+        with open(donor_side, "w", encoding="utf-8") as f:
+            json.dump({"donor": int(picked)}, f)
     rig = bpy.data.objects.get(MOTIONS_RIG)
     side = mod_motions_sidecar(out)
     if os.path.isfile(side):
@@ -109,6 +116,39 @@ def export_open_blend(out):
 
 
 MOTIONS_RIG = "Starter_Rig"  # the rig the add-on loads the donor's moves onto
+DONOR = "hst_donor"  # the scene's Donor (tools/blender/hst_mod_addon.py DONOR): unset until picked
+
+
+def donor_sidecar(glb_path):
+    """Where the Blender export leaves the scene's Donor next to the model it exported (`X.glb` -> `X.donor.json`)."""
+    return os.path.splitext(glb_path)[0] + ".donor.json"
+
+
+def picked_donor(glb_path):
+    """The Donor picked in the .blend that glb_path was exported from (0-13), or None when none was picked."""
+    try:
+        n = json.load(open(donor_sidecar(glb_path), encoding="utf-8"))["donor"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return n if isinstance(n, int) and 0 <= n <= 13 else None
+
+
+def apply_donor(mod, n):
+    """Character n as mod.json's donor, params.base, ai_row and hand, as the add-on's export does (its set_donor);
+    a mod.json already that character's is kept as it is."""
+    sys.path.insert(0, os.path.join(HERE, "blender"))
+    import hst_bodies
+    p = mod.get("params") if isinstance(mod.get("params"), dict) else {}
+    if (mod.get("donor"), p.get("base"), mod.get("ai_row"), mod.get("hand")) == (n, n, n, hst_bodies.hand(n)):
+        return
+    name = hst_bodies.NAMES[n]
+    mod["donor"] = n
+    mod["ai_row"] = n
+    mod["params"] = {**p, "base": n, "override": p.get("override", {})}
+    mod["hand"] = hst_bodies.hand(n)
+    mod["donor_why"] = f"Donor {name} (the Blender add-on): at {name}'s proportions, so {name}'s motions and faces fit"
+    say("NOTE", f"mod.json: Donor {name}, as picked in the Donor menu (donor, params.base and ai_row {n}, hand "
+                f"{mod['hand']})")
 
 
 def mod_motions_sidecar(glb_path):
@@ -382,7 +422,7 @@ def make(models, mod_path=None, out_dir=None, name=None, height=None):
     costumes = [f"model/c{i:02}.glb" for i in range(len(models))]
     work = tempfile.mkdtemp(prefix="makemod-")
     try:
-        built, failed, baked = [], False, None
+        built, failed, baked, donor = [], False, None, None
         for i, src in enumerate(models):
             label = f"costume {i} ({os.path.basename(src)})"
             if src.lower().endswith(".blend"):
@@ -393,6 +433,8 @@ def make(models, mod_path=None, out_dir=None, name=None, height=None):
                 glb_in = src
             if i == 0 and os.path.isfile(mod_motions_sidecar(glb_in)):
                 baked = mod_motions_sidecar(glb_in)  # the moves changed in Blender (export_open_blend)
+            if i == 0:
+                donor = picked_donor(glb_in)  # the Donor menu's pick (export_open_blend)
             look_at_source(glb_in)
             out = os.path.join(work, f"c{i:02}.glb")
             say("...", f"{label}: fitting onto the HST skeleton")
@@ -434,6 +476,9 @@ def make(models, mod_path=None, out_dir=None, name=None, height=None):
             src_dir = None
             say("NOTE", f"no mod.json found: wrote a default one (id {mod['id']}, donor {mod['donor']}); edit it "
                         "in the mod folder and run this again with --mod to change them")
+
+        if donor is not None:
+            apply_donor(mod, donor)
 
         folder = os.path.join(out_dir, slug(str(mod.get("id") or "")) if mod.get("id") else "my_character")
         if mod.get("id") and os.path.basename(folder) != mod["id"]:

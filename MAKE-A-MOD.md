@@ -118,9 +118,6 @@ It writes the same mod folder (`my_work/my_hero`) without opening Blender:
 
 `python3 tools/makemod.py my_work/starter.blend --out my_work`
 
-It takes the Donor from `mod.json`, not from the Donor menu saved in the .blend. If you picked a Donor in the
-menu, use Blender's export instead, or set the numbers in `mod.json` as in [Moves](#moves).
-
 ## Moves
 
 Each move (the serve, the strokes, the runs, the reactions) comes from the Donor. Pick another Donor to switch them
