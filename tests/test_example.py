@@ -1,7 +1,7 @@
 """examples/starter*: make_blend.py rebuilds each Starter .blend (Ashley's in examples/starter, and one per other HST
 body: --character N), and makemod turns it (and the committed one) into a mod whose costume passes every check.py
 line (all OK, no WARN), with its face channels, one packed texture and the mod.json beside it, whose donor, params.base,
-ai_row and hand are that character's. The add-on's Base character reshapes Starter_Rig onto a character's joints and
+ai_row and hand are that character's. The add-on's Donor menu reshapes Starter_Rig onto a character's joints and
 its export writes that character into mod.json.
 
 python3 -m pytest tests/test_example.py
@@ -116,7 +116,7 @@ open(out, "w").write(repr({
     "meshes": sorted((o.name, len(o.data.vertices), round(sum((o.matrix_world @ v.co).z for v in o.data.vertices), 4))
                      for o in bpy.data.objects if o.type == "MESH"), "high": high,
     "joints": {b.name: tuple(round(x, 4) for x in b.head_local) for b in rig.data.bones},
-    "base": bpy.context.scene.get("hst_base_character"),
+    "base": bpy.context.scene.get("hst_donor"),
     "head_z": rig.data.bones["Bip01Head"].head_local.z, "pelvis_z": rig.data.bones["Bip01Pelvis"].head_local.z}))
 """
 
@@ -176,7 +176,7 @@ def test_every_body_has_a_starter_and_every_character_a_body():
         hst_bodies.character("14")
 
 
-# the add-on's Base character: picked on the committed Starter (Ashley), the rig and its meshes take Cody's joints,
+# the add-on's Donor menu: picked on the committed Starter (Ashley), the rig and its meshes take Cody's joints,
 # and the export's mod.json plays as Cody
 ADDON = """
 import sys, bpy
@@ -184,9 +184,9 @@ addon_zip, out, report = sys.argv[sys.argv.index("--") + 1:]
 bpy.ops.preferences.addon_install(filepath=addon_zip)
 bpy.ops.preferences.addon_enable(module="hst_mod_addon")
 sc = bpy.context.scene
-assert sc.get("hst_base_character") is None
-sc.hst_base_character = "1"
-assert sc.hst_base_character == "1" and sc["hst_base_character"] == 1  # the menu shows the scene's own setting
+assert sc.get("hst_donor") is None
+sc.hst_donor = "1"
+assert sc.hst_donor == "1" and sc["hst_donor"] == 1  # the menu shows the scene's own setting
 rig = bpy.data.objects["Starter_Rig"]
 low = min((o.matrix_world @ v.co).z for o in bpy.data.objects if o.type == "MESH" for v in o.data.vertices)
 result = bpy.ops.export_scene.hst_mod(filepath=out)
@@ -195,7 +195,7 @@ open(report, "w").write(repr({"result": sorted(result), "low": low,
 """
 
 
-def test_addon_base_character_reshapes_and_sets_mod_json(tmp_path):
+def test_addon_donor_menu_reshapes_and_sets_mod_json(tmp_path):
     need_blender()
     addon_zip = tmp_path / "hst_mod_addon.zip"
     makemod.build_addon_zip(str(addon_zip))

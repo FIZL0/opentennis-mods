@@ -9,7 +9,7 @@ the HST skeleton (rerig) and checked (check.py), exactly as `makemod.py` does. N
 folder is written too (its mod.json can be edited and given back). A mod.json next to the .blend is used when there is
 one. Problems show in Blender's status bar and in a popup, with what to do.
 
-Base character (the 3D View's sidebar, HST mod tab, and the export's options): one of HST's 14 characters. Picking one
+Donor (the 3D View's sidebar, HST mod tab, and the export's options): one of HST's 14 characters. Picking one
 reshapes Starter_Rig, and every mesh it skins, onto that character's proportions (tools/blender/hst_bodies.py), and the
 export then writes that character as the mod.json's donor, params.base, ai_row and hand, so its moves fit. Another
 rig is left as it is; only the mod.json is set.
@@ -63,35 +63,35 @@ def _bodies():
     raise ImportError("hst_bodies.py isn't next to the add-on: install the zip that `makemod.py --addon-zip` builds")
 
 
-RIG = "Starter_Rig"  # the rig Base character reshapes (the Starter example's)
-BASE = "hst_base_character"  # the scene's Base character: unset until picked (or set by the Starter's make_blend.py)
+RIG = "Starter_Rig"  # the rig the Donor menu reshapes (the Starter example's)
+DONOR = "hst_donor"  # the scene's Donor: unset until picked (or set by the Starter's make_blend.py)
 
 
-def _base_items():
+def _donor_items():
     return [(str(i), name, f"Play with {name}'s motions, faces and stats, at {name}'s proportions", i)
             for i, name in enumerate(_bodies().NAMES)]
 
 
-# the menu reads and writes the scene's own custom property (BASE), not a property of the add-on's: the Starter's
+# the menu reads and writes the scene's own custom property (DONOR), not a property of the add-on's: the Starter's
 # make_blend.py sets it with no add-on, and Blender 5 keeps an add-on's properties apart from custom ones
-def _base_get(scene):
-    return int(scene.get(BASE, 0))
+def _donor_get(scene):
+    return int(scene.get(DONOR, 0))
 
 
-def _base_set(scene, value):
-    scene[BASE] = int(value)
+def _donor_set(scene, value):
+    scene[DONOR] = int(value)
     rig = scene.objects.get(RIG)
     if rig is not None and rig.type == "ARMATURE":
         _bodies().reshape(rig, int(value))
 
 
-def base_character(scene):
-    """The scene's Base character (0-13), or None when none was picked."""
-    v = scene.get(BASE)
+def donor_of(scene):
+    """The scene's Donor (0-13), or None when none was picked."""
+    v = scene.get(DONOR)
     return None if v is None else int(v)
 
 
-def set_base(folder, zpath, n):
+def set_donor(folder, zpath, n):
     """Character n as donor, params.base, ai_row and hand in the made mod's mod.json: in its folder (when written)
     and in its zip."""
     names = _bodies().NAMES
@@ -105,7 +105,7 @@ def set_base(folder, zpath, n):
         p = mod.get("params") if isinstance(mod.get("params"), dict) else {}
         mod["params"] = {**p, "base": n, "override": p.get("override", {})}
         mod["hand"] = _bodies().hand(n)
-        mod["donor_why"] = (f"Base character {names[n]} (the Blender add-on): at {names[n]}'s proportions, so "
+        mod["donor_why"] = (f"Donor {names[n]} (the Blender add-on): at {names[n]}'s proportions, so "
                             f"{names[n]}'s motions and faces fit")
         return (json.dumps(mod, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
@@ -194,7 +194,7 @@ class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
         layout = self.layout
         for prop in ("mod_json", "char_name", "height"):
             layout.prop(self, prop)
-        draw_base(layout, context.scene)
+        draw_donor(layout, context.scene)
 
     def execute(self, context):
         out = os.path.abspath(bpy.path.abspath(self.filepath))
@@ -221,9 +221,9 @@ class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
                 except makemod.Problem as p:
                     sys.__stdout__.write(f"PROBLEM {p.what}\n        what to do: {p.todo}\n")  # the console
                     return self._failed(context, said.getvalue(), p.what, p.todo)
-            base = base_character(context.scene)
-            if base is not None:
-                set_base(folder, zpath, base)
+            donor = donor_of(context.scene)
+            if donor is not None:
+                set_donor(folder, zpath, donor)
             shutil.copyfile(zpath, out)
             keep = os.path.join(os.path.dirname(out), os.path.basename(folder))
             mine = [os.path.dirname(os.path.abspath(p)) for p in (bpy.data.filepath, mod_json) if p]
@@ -293,15 +293,15 @@ def menu_export(self, _context):
     self.layout.operator(EXPORT_SCENE_OT_hst_mod.bl_idname, text="HST mod (.zip)")
 
 
-def draw_base(layout, scene):
-    layout.prop(scene, "hst_base_character")
+def draw_donor(layout, scene):
+    layout.prop(scene, "hst_donor")
     rig = scene.objects.get(RIG)
     layout.label(text="Reshapes Starter_Rig to them, and sets mod.json" if rig else "Sets mod.json's donor to them",
                  icon="INFO")
 
 
 class VIEW3D_PT_hst_mod(bpy.types.Panel):
-    """The 3D View's sidebar tab: the Base character"""
+    """The 3D View's sidebar tab: the Donor"""
 
     bl_label = "HST mod"
     bl_space_type = "VIEW_3D"
@@ -309,15 +309,15 @@ class VIEW3D_PT_hst_mod(bpy.types.Panel):
     bl_category = "HST mod"
 
     def draw(self, context):
-        draw_base(self.layout, context.scene)
+        draw_donor(self.layout, context.scene)
 
 
 CLASSES = (EXPORT_SCENE_OT_hst_mod, VIEW3D_PT_hst_mod)
 
 
 def register():
-    bpy.types.Scene.hst_base_character = EnumProperty(
-        name="Base character", items=_base_items(), get=_base_get, set=_base_set,
+    bpy.types.Scene.hst_donor = EnumProperty(
+        name="Donor", items=_donor_items(), get=_donor_get, set=_donor_set,
         description="The HST character this one plays as: their motions, faces and stats, at their proportions")
     for c in CLASSES:
         bpy.utils.register_class(c)
@@ -328,7 +328,7 @@ def unregister():
     bpy.types.TOPBAR_MT_file_export.remove(menu_export)
     for c in reversed(CLASSES):
         bpy.utils.unregister_class(c)
-    del bpy.types.Scene.hst_base_character
+    del bpy.types.Scene.hst_donor
 
 
 if __name__ == "__main__":

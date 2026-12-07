@@ -13,7 +13,7 @@ Image > Replace). The Head holds the eyes, brows and mouth, and a shape key for 
 Turn it into a mod: python3 tools/makemod.py examples/starter/starter.blend --out DIR (mod.json beside it is used).
 
 Another HST character's body: --character N (0-13, or a name: cody, big_chief, …) builds Starter, then reshapes it
-onto that character's proportions (tools/blender/hst_bodies.py, the same reshape as the add-on's Base character), and
+onto that character's proportions (tools/blender/hst_bodies.py, the same reshape as the add-on's Donor menu), and
 writes it with a mod.json whose donor, params.base, ai_row and hand are that character's, so its moves fit; by default
 into examples/starter_<name>/starter_<name>.blend (Ashley, 0: examples/starter/starter.blend). --all writes one per
 HST body (Jun and Momoko share Ashley's, Kent shares Cody's): the folders committed under examples/.
@@ -481,8 +481,8 @@ def build(who, out):
     # --- another HST body: the whole of Starter moved onto that character's joints (Ashley's is the one built above)
     if hst_bodies.load()["characters"][who]["body"] != 0:
         hst_bodies.reshape(rig, who)
-    if who:  # the add-on's Base character menu shows it, and its export sets mod.json to it
-        scene["hst_base_character"] = who
+    if who:  # the add-on's Donor menu shows it, and its export sets mod.json to it
+        scene["hst_donor"] = who
 
     # --- tidy: a collection per kind would hide things from a beginner; keep everything in the scene, rig selected
     for ob in scene.collection.objects:

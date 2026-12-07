@@ -1,6 +1,6 @@
 """HST's 14 bodies: each character's skeleton at its own proportions, and the reshape that puts a Blender rig (and its
 skinned meshes, shape keys too) on one of them. The Starter example's variants (examples/starter/make_blend.py
---character N) and the add-on's Base character menu both use it.
+--character N) and the add-on's Donor menu both use it.
 
 python3 tools/blender/hst_bodies.py [DIR]   rewrites tools/blender/hst_bodies.json from the disc's models
                                             (DIR/pcNN_c00.glb, default out/models/hst from `fore2gltf hst`)

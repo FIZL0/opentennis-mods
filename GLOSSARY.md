@@ -98,3 +98,10 @@ One of the other Hot Shots games characters are taken from.
 _Said_: donor game, other games
 _In code_: fore, getagrip, opentee, opentee2, oob
 _Avoid_: donor (that is the HST character)
+
+**Body**:
+One HST character's skeleton at its own proportions; Jun and Momoko share Ashley's, Kent shares Cody's, so HST has 11.
+_Said_: body size, proportions
+_On screen_: Donor (the add-on's menu reshapes Starter to its donor's body)
+_In code_: tools/blender/hst_bodies.py, hst_bodies.json body, examples/starter_<name>/
+_Avoid_: build, body type
