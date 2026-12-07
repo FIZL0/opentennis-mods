@@ -1,0 +1,18 @@
+{
+  "standard": 1,
+  "id": "starter_cody",
+  "name": "Starter (Cody)",
+  "source": "Example mod (opentennis-mods examples/starter, at Cody's proportions)",
+  "costumes": [
+    "model/c00.glb"
+  ],
+  "donor": 1,
+  "donor_why": "Starter is built on HST's skeleton at Cody's proportions (Kent has the same), so Cody's motions and faces fit it as they are; change donor, params.base and ai_row to play as another HST character",
+  "hand": "right",
+  "params": {
+    "base": 1,
+    "override": {}
+  },
+  "ai_row": 1,
+  "face": "morph"
+}

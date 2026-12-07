@@ -8,17 +8,24 @@ The scene is exported to .glb with Blender's default glTF settings plus Custom P
 the HST skeleton (rerig) and checked (check.py), exactly as `makemod.py` does. Next to the chosen .zip the mod's
 folder is written too (its mod.json can be edited and given back). A mod.json next to the .blend is used when there is
 one. Problems show in Blender's status bar and in a popup, with what to do.
+
+Donor (the 3D View's sidebar, HST mod tab, and the export's options): one of HST's 14 characters. Picking one
+reshapes Starter_Rig, and every mesh it skins, onto that character's proportions (tools/blender/hst_bodies.py), and the
+export then writes that character as the mod.json's donor, params.base, ai_row and hand, so its moves fit. Another
+rig is left as it is; only the mod.json is set.
 """
 import contextlib
 import io
+import json
 import os
 import re
 import shutil
 import sys
 import tempfile
+import zipfile
 
 import bpy
-from bpy.props import FloatProperty, StringProperty
+from bpy.props import EnumProperty, FloatProperty, StringProperty
 from bpy_extras.io_utils import ExportHelper
 
 bl_info = {
@@ -42,6 +49,77 @@ def _makemod():
             import makemod
             return makemod
     raise ImportError("makemod.py isn't next to the add-on: install the zip that `makemod.py --addon-zip` builds")
+
+
+def _bodies():
+    """tools/blender/hst_bodies.py: the zip's copy, else the repo's (this file's folder)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    for d in (os.path.join(here, "tools", "blender"), here):
+        if os.path.isfile(os.path.join(d, "hst_bodies.py")):
+            if d not in sys.path:
+                sys.path.insert(0, d)
+            import hst_bodies
+            return hst_bodies
+    raise ImportError("hst_bodies.py isn't next to the add-on: install the zip that `makemod.py --addon-zip` builds")
+
+
+RIG = "Starter_Rig"  # the rig the Donor menu reshapes (the Starter example's)
+DONOR = "hst_donor"  # the scene's Donor: unset until picked (or set by the Starter's make_blend.py)
+
+
+def _donor_items():
+    return [(str(i), name, f"Play with {name}'s motions, faces and stats, at {name}'s proportions", i)
+            for i, name in enumerate(_bodies().NAMES)]
+
+
+# the menu reads and writes the scene's own custom property (DONOR), not a property of the add-on's: the Starter's
+# make_blend.py sets it with no add-on, and Blender 5 keeps an add-on's properties apart from custom ones
+def _donor_get(scene):
+    return int(scene.get(DONOR, 0))
+
+
+def _donor_set(scene, value):
+    scene[DONOR] = int(value)
+    rig = scene.objects.get(RIG)
+    if rig is not None and rig.type == "ARMATURE":
+        _bodies().reshape(rig, int(value))
+
+
+def donor_of(scene):
+    """The scene's Donor (0-13), or None when none was picked."""
+    v = scene.get(DONOR)
+    return None if v is None else int(v)
+
+
+def set_donor(folder, zpath, n):
+    """Character n as donor, params.base, ai_row and hand in the made mod's mod.json: in its folder (when written)
+    and in its zip."""
+    names = _bodies().NAMES
+
+    def fix(mod):
+        p = mod.get("params") if isinstance(mod.get("params"), dict) else {}
+        if (mod.get("donor"), p.get("base"), mod.get("ai_row"), mod.get("hand")) == (n, n, n, _bodies().hand(n)):
+            return None  # already that character's (the Starter's own mod.json): kept word for word
+        mod["donor"] = n
+        mod["ai_row"] = n
+        p = mod.get("params") if isinstance(mod.get("params"), dict) else {}
+        mod["params"] = {**p, "base": n, "override": p.get("override", {})}
+        mod["hand"] = _bodies().hand(n)
+        mod["donor_why"] = (f"Donor {names[n]} (the Blender add-on): at {names[n]}'s proportions, so "
+                            f"{names[n]}'s motions and faces fit")
+        return (json.dumps(mod, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+    with zipfile.ZipFile(zpath) as z:
+        entries = [(i, z.read(i)) for i in z.infolist()]
+    data = next((fix(json.loads(raw.decode("utf-8"))) for i, raw in entries if i.filename == "mod.json"), None)
+    if data is None:
+        return
+    with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
+        for info, raw in entries:
+            z.writestr(info, data if info.filename == "mod.json" else raw)
+    if folder:
+        with open(os.path.join(folder, "mod.json"), "wb") as f:
+            f.write(data)
 
 
 class _Tee(io.StringIO):
@@ -112,6 +190,12 @@ class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
         name="Hip height", default=0.0, min=0.0, max=2.0, unit="LENGTH",
         description="Scale the character so its hips are this high (HST: 0.58 to 0.95 m). 0: keep its size")
 
+    def draw(self, context):
+        layout = self.layout
+        for prop in ("mod_json", "char_name", "height"):
+            layout.prop(self, prop)
+        draw_donor(layout, context.scene)
+
     def execute(self, context):
         out = os.path.abspath(bpy.path.abspath(self.filepath))
         if not out.lower().endswith(".zip"):
@@ -137,6 +221,9 @@ class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
                 except makemod.Problem as p:
                     sys.__stdout__.write(f"PROBLEM {p.what}\n        what to do: {p.todo}\n")  # the console
                     return self._failed(context, said.getvalue(), p.what, p.todo)
+            donor = donor_of(context.scene)
+            if donor is not None:
+                set_donor(folder, zpath, donor)
             shutil.copyfile(zpath, out)
             keep = os.path.join(os.path.dirname(out), os.path.basename(folder))
             mine = [os.path.dirname(os.path.abspath(p)) for p in (bpy.data.filepath, mod_json) if p]
@@ -206,14 +293,42 @@ def menu_export(self, _context):
     self.layout.operator(EXPORT_SCENE_OT_hst_mod.bl_idname, text="HST mod (.zip)")
 
 
+def draw_donor(layout, scene):
+    layout.prop(scene, "hst_donor")
+    rig = scene.objects.get(RIG)
+    layout.label(text="Reshapes Starter_Rig to them, and sets mod.json" if rig else "Sets mod.json's donor to them",
+                 icon="INFO")
+
+
+class VIEW3D_PT_hst_mod(bpy.types.Panel):
+    """The 3D View's sidebar tab: the Donor"""
+
+    bl_label = "HST mod"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "HST mod"
+
+    def draw(self, context):
+        draw_donor(self.layout, context.scene)
+
+
+CLASSES = (EXPORT_SCENE_OT_hst_mod, VIEW3D_PT_hst_mod)
+
+
 def register():
-    bpy.utils.register_class(EXPORT_SCENE_OT_hst_mod)
+    bpy.types.Scene.hst_donor = EnumProperty(
+        name="Donor", items=_donor_items(), get=_donor_get, set=_donor_set,
+        description="The HST character this one plays as: their motions, faces and stats, at their proportions")
+    for c in CLASSES:
+        bpy.utils.register_class(c)
     bpy.types.TOPBAR_MT_file_export.append(menu_export)
 
 
 def unregister():
     bpy.types.TOPBAR_MT_file_export.remove(menu_export)
-    bpy.utils.unregister_class(EXPORT_SCENE_OT_hst_mod)
+    for c in reversed(CLASSES):
+        bpy.utils.unregister_class(c)
+    del bpy.types.Scene.hst_donor
 
 
 if __name__ == "__main__":

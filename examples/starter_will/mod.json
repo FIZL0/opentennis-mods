@@ -1,0 +1,18 @@
+{
+  "standard": 1,
+  "id": "starter_will",
+  "name": "Starter (Will)",
+  "source": "Example mod (opentennis-mods examples/starter, at Will's proportions)",
+  "costumes": [
+    "model/c00.glb"
+  ],
+  "donor": 11,
+  "donor_why": "Starter is built on HST's skeleton at Will's proportions, so Will's motions and faces fit it as they are; change donor, params.base and ai_row to play as another HST character",
+  "hand": "left",
+  "params": {
+    "base": 11,
+    "override": {}
+  },
+  "ai_row": 11,
+  "face": "morph"
+}

@@ -1,0 +1,18 @@
+{
+  "standard": 1,
+  "id": "starter_gloria",
+  "name": "Starter (Gloria)",
+  "source": "Example mod (opentennis-mods examples/starter, at Gloria's proportions)",
+  "costumes": [
+    "model/c00.glb"
+  ],
+  "donor": 12,
+  "donor_why": "Starter is built on HST's skeleton at Gloria's proportions, so Gloria's motions and faces fit it as they are; change donor, params.base and ai_row to play as another HST character",
+  "hand": "right",
+  "params": {
+    "base": 12,
+    "override": {}
+  },
+  "ai_row": 12,
+  "face": "morph"
+}

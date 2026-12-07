@@ -52,7 +52,7 @@ EXPORT_FLAG = "--export-glb"
 ADDON_FLAG = "--addon-zip"
 ADDON = "hst_mod_addon"
 ADDON_FILES = ("tools/makemod.py", "tools/rerig/rerig.py", "tools/rerig/check.py", "tools/psp2gltf/glb.py",
-               "standard/hst_skeleton.json")
+               "standard/hst_skeleton.json", "tools/blender/hst_bodies.py", "tools/blender/hst_bodies.json")
 
 
 class Problem(Exception):

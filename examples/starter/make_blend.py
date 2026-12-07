@@ -11,6 +11,12 @@ Image > Replace). The Head holds the eyes, brows and mouth, and a shape key for 
 (blink_eye, joy_eye, joy_mouth, anger_eye, anger_mouth, sorrow_eye, sorrow_mouth, doki_eye, doki_mouth).
 
 Turn it into a mod: python3 tools/makemod.py examples/starter/starter.blend --out DIR (mod.json beside it is used).
+
+Another HST character's body: --character N (0-13, or a name: cody, big_chief, …) builds Starter, then reshapes it
+onto that character's proportions (tools/blender/hst_bodies.py, the same reshape as the add-on's Donor menu), and
+writes it with a mod.json whose donor, params.base, ai_row and hand are that character's, so its moves fit; by default
+into examples/starter_<name>/starter_<name>.blend (Ashley, 0: examples/starter/starter.blend). --all writes one per
+HST body (Jun and Momoko share Ashley's, Kent shares Cody's): the folders committed under examples/.
 """
 import json
 import math
@@ -21,15 +27,66 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(HERE, "starter.blend")
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+import hst_bodies  # noqa: E402
+from hst_bodies import CHILD  # noqa: E402  (the child each bone points at: its direction is what the rerig reads)
 
-# the child each bone points at (tools/rerig/rerig.py CHILD: its direction is what the rerig reads)
-CHILD = {"Bip01Spine": "Bip01Spine1", "Bip01Spine1": "Bip01Spine2", "Bip01Spine2": "Bip01Neck", "Bip01Neck": "Bip01Head"}
-for _s in "LR":
-    CHILD.update({f"Bip01{_s}Clavicle": f"Bip01{_s}UpperArm", f"Bip01{_s}UpperArm": f"Bip01{_s}Forearm",
-                  f"Bip01{_s}Forearm": f"Bip01{_s}Hand", f"Bip01{_s}Hand": f"Bip01{_s}Finger2",
-                  f"Bip01{_s}Thigh": f"Bip01{_s}Calf", f"Bip01{_s}Calf": f"Bip01{_s}Foot", f"Bip01{_s}Foot": f"Bip01{_s}Toe0"})
-    for _f in range(5):
-        CHILD.update({f"Bip01{_s}Finger{_f}": f"Bip01{_s}Finger{_f}1", f"Bip01{_s}Finger{_f}1": f"Bip01{_s}Finger{_f}2"})
+
+def parse(args):
+    """[OUT.blend] [--character N | --all] -> ([(character, out .blend)], error or None)."""
+    args, n, every = list(args), 0, False
+    if "--all" in args:
+        args.remove("--all")
+        every = True
+    if "--character" in args:
+        i = args.index("--character")
+        if i + 1 >= len(args):
+            return [], "--character needs a number 0-13 or a name"
+        try:
+            n = hst_bodies.character(args[i + 1])
+        except ValueError as e:
+            return [], str(e)
+        del args[i:i + 2]
+    if every:
+        return [(first, default_out(first)) for first, _ in hst_bodies.bodies()], None
+    return [(n, os.path.abspath(args[0]) if args else default_out(n))], None
+
+
+def default_out(n):
+    if n == 0:
+        return OUT
+    s = "starter_" + hst_bodies.slug(n)
+    return os.path.join(os.path.dirname(HERE), s, s + ".blend")
+
+
+def mod_json(n):
+    """The mod.json of Starter at character n's proportions."""
+    if n == 0:
+        return json.load(open(os.path.join(HERE, "mod.json"), encoding="utf-8"))
+    name = hst_bodies.NAMES[n]
+    same = [hst_bodies.NAMES[c] for first, cs in hst_bodies.bodies() for c in cs if n in cs and c != n]
+    also = f" ({' and '.join(same)} {'has' if len(same) == 1 else 'have'} the same)" if same else ""
+    return {"standard": 1, "id": "starter_" + hst_bodies.slug(n), "name": f"Starter ({name})",
+            "source": f"Example mod (opentennis-mods examples/starter, at {name}'s proportions)",
+            "costumes": ["model/c00.glb"], "donor": n,
+            "donor_why": f"Starter is built on HST's skeleton at {name}'s proportions{also}, so {name}'s motions and "
+                         "faces fit it as they are; change donor, params.base and ai_row to play as another HST "
+                         "character",
+            "hand": hst_bodies.hand(n), "params": {"base": n, "override": {}}, "ai_row": n, "face": "morph"}
+
+
+def write_mod_json(n, out):
+    """mod.json beside out, unless the one there already says the same."""
+    path = os.path.join(os.path.dirname(os.path.abspath(out)), "mod.json")
+    want = mod_json(n)
+    try:
+        if json.load(open(path, encoding="utf-8")) == want:
+            return
+    except (OSError, ValueError):
+        pass
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(want, f, indent=2, ensure_ascii=False)
+        f.write("\n")
 
 # the texture: 256 px, a 4 x 4 grid of 64 px tiles, one colour (RGB 0-255) per material of the body
 TEX = 256
@@ -52,8 +109,11 @@ def run_in_blender():
     exe = makemod.find_blender()
     if not exe:
         sys.exit("Blender isn't found: install it, or set BLENDER to its program's path.")
-    out = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else OUT
-    sys.exit(subprocess.run([exe, "-b", "--factory-startup", "--python", os.path.abspath(__file__), "--", out]).returncode)
+    jobs, bad = parse(sys.argv[1:])
+    if bad:
+        sys.exit(bad)
+    args = [a if a.startswith("--") or not os.path.splitext(a)[1] else os.path.abspath(a) for a in sys.argv[1:]]
+    sys.exit(subprocess.run([exe, "-b", "--factory-startup", "--python", os.path.abspath(__file__), "--"] + args).returncode)
 
 
 def texture_pixels():
@@ -86,10 +146,20 @@ def tile_uv(name, u, v):
 
 
 def main():
+    jobs, bad = parse(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
+    if bad:
+        print(bad)
+        sys.exit(1)
+    for n, out in jobs:
+        build(n, out)
+        write_mod_json(n, out)
+
+
+def build(who, out):
+    """Starter at character `who`'s proportions, saved as out."""
     import bpy
     from mathutils import Matrix, Vector
 
-    out = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv and sys.argv.index("--") + 1 < len(sys.argv) else OUT
     std = json.load(open(os.path.join(ROOT, "standard", "hst_skeleton.json"), encoding="utf-8"))
     joints = std["joints"]
 
@@ -407,6 +477,12 @@ def main():
     shape("doki_eye", lambda k, s, a, b, r: (a * 1.3, b * 1.3) if k == "eye" else
           ((a, b + 0.018) if k == "brow" else None))
     shape("doki_mouth", lambda k, s, a, b, r: (a * 0.45, b * 2.4) if k == "mouth" else None)
+
+    # --- another HST body: the whole of Starter moved onto that character's joints (Ashley's is the one built above)
+    if hst_bodies.load()["characters"][who]["body"] != 0:
+        hst_bodies.reshape(rig, who)
+    if who:  # the add-on's Donor menu shows it, and its export sets mod.json to it
+        scene["hst_donor"] = who
 
     # --- tidy: a collection per kind would hide things from a beginner; keep everything in the scene, rig selected
     for ob in scene.collection.objects:
