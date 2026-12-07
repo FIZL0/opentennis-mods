@@ -13,19 +13,9 @@ Hot Shots Tennis Rust. No coding, Python or discs are needed for the mod-making 
 
 ## Step 1: Install Blender and the HST add-on
 
-Make the add-on zip with one terminal command, run inside the `opentennis-mods-main` folder.
-
-- **Windows:** right-click in the folder, choose Open in Terminal (PowerShell), then run (match the version in the path to yours):
-
-  ```
-  & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python tools/makemod.py -- --addon-zip hst_mod_addon.zip
-  ```
-
-- **Mac:** `/Applications/Blender.app/Contents/MacOS/Blender -b --python tools/makemod.py -- --addon-zip hst_mod_addon.zip`
-- **Linux:** `blender -b --python tools/makemod.py -- --addon-zip hst_mod_addon.zip`
-
-Then in Blender: Edit > Preferences > Add-ons. Click the small down-arrow at the top right, choose Install from
-Disk..., and pick `hst_mod_addon.zip`. Tick "HST mod (.zip)" if it is not ticked.
+In Blender: Edit > Preferences > Add-ons. Click the small down-arrow at the top right, choose Install from
+Disk..., and pick `hst_mod_addon.zip` in the `opentennis-mods-main` folder. Tick "HST mod (.zip)" if it is not
+ticked. This adds File > Export > HST mod (.zip).
 
 ## Step 2: Copy the example
 

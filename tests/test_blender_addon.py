@@ -172,3 +172,54 @@ def test_a_texture_painted_into_an_earlier_export_is_kept(setup, tmp_path):
     assert "RESULT {'FINISHED'}" in said, said
     assert "The mod's folder wasn't written" in said and "textures/skin.png" in said, said
     assert test_makemod.snapshot(tmp_path / "hero") == before
+
+
+# F4: the add-on zip committed at the repo root, so a modder who downloads the repo ZIP installs it with no terminal
+COMMITTED = os.path.join(ROOT, "hst_mod_addon.zip")
+REBUILD = "the committed hst_mod_addon.zip is out of date: run python3 tools/makemod.py --addon-zip hst_mod_addon.zip"
+
+
+def test_committed_addon_zip_is_up_to_date():
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import makemod
+    assert os.path.isfile(COMMITTED), REBUILD
+    with zipfile.ZipFile(COMMITTED) as z:
+        held = [(i.filename, z.read(i)) for i in z.infolist()]
+    assert [n for n, _ in held] == [n for n, _ in makemod.addon_entries()], REBUILD
+    for (name, data), (_, want) in zip(held, makemod.addon_entries()):
+        assert data == want, f"{name} differs from its source; {REBUILD}"
+
+
+def test_addon_zip_is_the_same_bytes_every_build(tmp_path):
+    for out in ("a.zip", "b.zip"):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools/makemod.py"), "--addon-zip", str(tmp_path / out)],
+                           capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0, r.stdout + r.stderr
+        os.utime(tmp_path / out, (0, 0))
+    assert (tmp_path / "a.zip").read_bytes() == (tmp_path / "b.zip").read_bytes()
+
+
+INSTALL = """
+import sys, bpy
+bpy.ops.preferences.addon_install(filepath=sys.argv[sys.argv.index("--") + 1])
+bpy.ops.preferences.addon_enable(module="hst_mod_addon")
+import hst_mod_addon
+print("ADDON FROM", hst_mod_addon.__file__)
+print("OPERATOR", hasattr(bpy.types, "EXPORT_SCENE_OT_hst_mod") or "hst_mod" in dir(bpy.ops.export_scene))
+"""
+
+
+def test_committed_addon_zip_installs_in_blender(tmp_path):
+    """Blender's Install from Disk on the committed zip, in a throwaway Blender home, gives File > Export > HST mod."""
+    if not os.path.isfile(BLENDER) and not shutil.which(BLENDER):
+        pytest.skip("no Blender on this machine")
+    script = tmp_path / "install.py"
+    script.write_text(INSTALL)
+    home = tmp_path / "home"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BLENDER_USER_")}
+    env["BLENDER_USER_RESOURCES"] = str(home)
+    r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(script),
+                        "--", COMMITTED], capture_output=True, text=True, timeout=300, env=env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert f"ADDON FROM {home}" in r.stdout, r.stdout + r.stderr
+    assert "OPERATOR True" in r.stdout, r.stdout + r.stderr

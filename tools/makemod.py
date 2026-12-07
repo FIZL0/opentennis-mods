@@ -423,10 +423,26 @@ def build_addon_zip(path):
     path = os.path.abspath(path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(os.path.join(HERE, "blender", ADDON + ".py"), f"{ADDON}/__init__.py")
-        for rel in ADDON_FILES:
-            z.write(os.path.join(ROOT, rel), f"{ADDON}/{rel}")
+        for name, data in addon_entries():
+            # the same bytes every time (no file dates or modes), so the zip committed at the repo root only
+            # changes when its sources do
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            info.create_system = 3
+            z.writestr(info, data, compresslevel=9)
     return path
+
+
+def addon_entries():
+    """The add-on zip's (name, bytes), in order; line ends as LF, so a Windows checkout builds the same zip."""
+    files = [(os.path.join(HERE, "blender", ADDON + ".py"), f"{ADDON}/__init__.py")]
+    files += [(os.path.join(ROOT, rel), f"{ADDON}/{rel}") for rel in ADDON_FILES]
+    out = []
+    for src, name in files:
+        with open(src, "rb") as f:
+            out.append((name, f.read().replace(b"\r\n", b"\n")))
+    return out
 
 
 def main(argv=None):
