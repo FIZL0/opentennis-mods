@@ -48,7 +48,7 @@ Or export from Blender with the add-on:
 
 3. Pick the folder and file name, then press Export HST mod. The options at the side are mod.json, Name, Hip height and Donor.
 
-   ![Blender's export window: the file name Starter.zip, the mod.json, Name and Hip height options, and the Export HST mod button](docs/images/blender-export-window.png)
+   ![Blender's export window: the file name Starter.zip, the mod.json, Name, Hip height and Donor options, and the Export HST mod button](docs/images/blender-export-window.png)
 
 4. Read the result. A good rig shows this line in the status bar:
 

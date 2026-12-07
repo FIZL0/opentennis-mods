@@ -27,8 +27,10 @@ give it the same name as your mod's id (step 3). Each character has a Starter wi
 
 | You play as | Copy this folder |
 |---|---|
-| Ashley, Jun or Momoko | `examples/starter` |
-| Cody or Kent | `examples/starter_cody` |
+| Ashley | `examples/starter` |
+| Jun or Momoko | `examples/starter`, then pick them in the Donor menu (below) |
+| Cody | `examples/starter_cody` |
+| Kent | `examples/starter_cody`, then pick Kent in the Donor menu (below) |
 | Kaito | `examples/starter_kaito` |
 | JJ | `examples/starter_jj` |
 | Carol | `examples/starter_carol` |

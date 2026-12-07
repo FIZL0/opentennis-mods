@@ -10,13 +10,13 @@ The guide told a new modder to copy `examples/starter`, which is Ashley's body. 
 ## On-screen check
 
 - Blender 5.3 in a headless sway desktop. Opened a copy of `examples/starter_lola/starter_lola.blend` with the add-on installed from `hst_mod_addon.zip`. The sidebar's HST mod tab showed "Donor: Lola". The sidebar was opened by script, not by pressing N.
-- Noticed: the line under the menu is cut off at the default sidebar width ("Reshapes Starter_...and sets mod.json"). README's export-window picture predates the Donor option. Both are to be filed as follow-ups.
+- Export window, on screen: Blender 5.3 headless sway, a copy of `examples/starter` with the add-on installed. The export window was opened by script and cropped to the same area as before. It shows Donor: Ashley. `docs/images/blender-export-window.png` was retaken from it, and its alt text in README is updated. MAKE-A-MOD.md's Donor table has separate rows for Jun, Momoko and Kent, telling them to pick themselves in the Donor menu.
+- Noticed: the line under the Donor menu is cut off at the default sidebar width ("Reshapes Starter_...and sets mod.json"). It is filed as a follow-up.
 
 ## Not verified
 
-- Pressing N and clicking the Donor menu by hand.
-- The export window with the Donor option, on screen. Its picture in README is the old one.
+- Pressing N and clicking the Donor menu by hand (script-driven only).
 
 ## Next
 
-Next: retake the export-window picture (README, `docs/images/blender-export-window.png`) so it shows Donor, and fix the cut-off line under the Donor menu at the default sidebar width.
+Next: fix the cut-off line under the Donor menu ("Reshapes Starter_...and sets mod.json") so it reads whole at the default sidebar width, then rebuild `hst_mod_addon.zip`.
