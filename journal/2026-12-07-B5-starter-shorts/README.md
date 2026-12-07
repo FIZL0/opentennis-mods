@@ -37,11 +37,18 @@ In the game's v2.2.0 `--inspect` view, Starter (Lola) showed a patch of bare thi
 
 ![Starter (JJ), the smallest body, in a wide stance, after the fix](after_jj.png)
 
+- The other 8 Starters (in order Cody, Kaito, Carol, Big Chief, Miranda, Will, Gloria, Suzuki), same command, `after_other8.png` (a cropped strip): no skin through the shorts in any of them. So all 11 were looked at in the game.
+
+![The other 8 Starters after the fix, cropped strip](after_other8.png)
+
 Each one was made with the same command as before. No skin shows through the shorts in any of them.
+
+## Checks
+
+- The whole test gate `python3 -m pytest -q tests` passed, 98 tests.
 
 ## Not verified
 
-- The other 8 Starters (Cody, Kaito, Carol, Big Chief, Miranda, Will, Gloria, Suzuki) were not looked at in the game. The test checks their geometry only.
 - Poses other than the inspect view were not looked at, such as the swings in a match.
 - The Mods menu preview was not opened. Released builds ignore `HST_KEYS` and `HST_MENU`. The `--inspect` view uses the same model.
 
@@ -51,4 +58,4 @@ Each one was made with the same command as before. No skin shows through the sho
 
 ## Next
 
-None needed. If a swing pose still shows skin, lower the thigh start further.
+Next: None needed. If a swing pose still shows skin, lower the thigh start further.

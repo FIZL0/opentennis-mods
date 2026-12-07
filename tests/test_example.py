@@ -169,7 +169,7 @@ LEGS = """
 import sys, bpy
 out = sys.argv[sys.argv.index("--") + 1]
 rig = bpy.data.objects["Starter_Rig"]
-def zs(name, side=None):
+def zs(name):
     o = bpy.data.objects[name]
     return [(o.matrix_world @ v.co) for v in o.data.vertices]
 got = {}
