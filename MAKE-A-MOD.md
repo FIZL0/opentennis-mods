@@ -1,0 +1,100 @@
+# Make a mod: a step-by-step guide
+
+For someone who has never made a mod. You copy an example character, change it a little, and load it into
+Hot Shots Tennis Rust. No coding, Python or discs are needed for the mod-making itself.
+
+## What you need
+
+- A Windows, Mac or Linux computer.
+- [Hot Shots Tennis Rust](https://github.com/FIZL0/opentennis/releases/latest), with your own disc image.
+- [Blender 5 or newer](https://www.blender.org) (the example was saved with 5.3).
+- This repo, [opentennis-mods](https://github.com/FIZL0/opentennis-mods): Code > Download ZIP, then unzip it.
+  The folder is called `opentennis-mods-main`.
+
+## Step 1: Install Blender and the HST add-on
+
+Make the add-on zip with one terminal command, run inside the `opentennis-mods-main` folder.
+
+- **Windows:** right-click in the folder, choose Open in Terminal, then run (match the version in the path to yours):
+
+  ```
+  & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python tools/makemod.py -- --addon-zip hst_mod_addon.zip
+  ```
+
+- **Mac:** `/Applications/Blender.app/Contents/MacOS/Blender -b --python tools/makemod.py -- --addon-zip hst_mod_addon.zip`
+- **Linux:** `blender -b --python tools/makemod.py -- --addon-zip hst_mod_addon.zip`
+
+Then in Blender: Edit > Preferences > Add-ons. Click the small down-arrow at the top right, choose Install from
+Disk..., and pick `hst_mod_addon.zip`. Tick "HST mod (.zip)" if it is not ticked.
+
+## Step 2: Copy the example
+
+Copy the folder `examples/starter` to a new folder, for example `my_hero`, so the original stays. Keep `mod.json`
+next to `starter.blend`. In Blender, open `starter.blend` from your copy with File > Open.
+
+## Step 3: Change things (any or all)
+
+**Colours.** Click the "Texture Paint" tab. The left half shows `starter_texture.png`.
+
+1. Image > Save As... and save it as a PNG.
+2. Change the colours in any paint program. It is a 4 x 4 grid of squares. Top row: skin, hair (also eyebrows),
+   shirt (with chest band), shorts. Second row: socks, shoes (with soles), eyes, mouth. The grey checker squares
+   are unused.
+3. In Blender: Image > Replace..., pick your PNG, then Image > Pack so it is saved inside the `.blend`.
+
+**Shape.** Click the "Layout" tab. In the list of names at the top right, click a part (Head, Hair, Torso,
+Shorts, Shoe.L, Shoe.R, ...). Move the mouse over the 3D view, press Tab (Edit Mode), A (select all), then S to
+resize or G to move. Click to confirm, then press Tab again. Do both the .L and .R part so they stay even.
+Change the shape only in Edit Mode, not by moving the whole part outside it.
+On the Head, leave "Basis" selected under Shape Keys (it already is). The others are the face expressions.
+
+**Name.** Open `mod.json` in your copy with a text editor. Change:
+
+- `"id"`: letters, digits, `_` or `-`, for example `"my_hero"`. This keeps it apart from Starter.
+- `"name"`: what the game shows.
+- `"source"`: the heading it appears under on the Character Selection screen.
+
+Leave the rest.
+
+## Step 4: Export the zip
+
+File > Save, then File > Export > HST mod (.zip). Choose where to save it and name it, for example `my_hero.zip`.
+Blender says it was saved. A folder named after the id is also written beside the zip.
+
+## Step 5: Play it
+
+In the game: Mods > Installed tab > Add mod, pick the zip, then Reload. Your character is on the Character
+Selection screen.
+
+Changed it again? Remove the old one first: on the Installed tab, select its tile and click Remove. Then Add mod
+again. Otherwise a changed `mod.json` installs a second copy beside the old one.
+
+## If something goes wrong
+
+If the export fails, a popup "The HST mod wasn't made" lists problems from the check (`tools/rerig/check.py`), with
+"what to do". Warnings do not stop the export: they show in Blender's status bar.
+
+| Message starts with | What to do |
+|---|---|
+| "feet at y=0" (warning only) | Move the character so its soles touch the floor. |
+| "Bip01 height" | Too big or too small. Apply the scale (Ctrl+A > Scale), or set "Hip height" to 0.8 in the export window. |
+| "54 core joints", "core parents", "bone axes", "rest pose" | The HST skeleton was changed. Start again from a fresh copy of `starter.blend` and copy your colours over. (Rest pose only: in Pose Mode clear it with Alt+R, Alt+G.) |
+| "≤4 weights" | In Weight Paint mode: Weights > Limit Total (4), then Weights > Normalize All. |
+| "face channels" or "blink_eye" (warnings) | A face channel was deleted from Head, so the face won't move for it. |
+| "has no armature" | A mesh lost its link to the HST skeleton. Start from `starter.blend`. |
+| "mod.json ... can't be read as JSON" | A missing quote or comma. Compare with `examples/starter/mod.json`. |
+| In the game: "Not installed: ... can be in a mod" | You zipped it by hand. Use the zip that Export made. |
+| No "HST mod (.zip)" in File > Export | Tick the add-on in Preferences. |
+
+Optional, to look at a mod without the menus (folder, not zip):
+`hst "Hot Shots Tennis (USA).iso" --inspect PATH/my_hero`
+
+## What not to do
+
+- No game data in a mod you share: nothing copied from a disc (models, textures, sounds).
+- No `.blend` or other extra files inside the zip. The game refuses it.
+- Don't edit the HST skeleton (`Starter_Rig`): don't move, rename, add parents to, or delete its bones.
+
+## Want more?
+
+[standard/TUTORIAL.md](standard/TUTORIAL.md) and [standard/HST-CHARACTER-STANDARD.md](standard/HST-CHARACTER-STANDARD.md).

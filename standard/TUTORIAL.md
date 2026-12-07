@@ -1,5 +1,7 @@
 # Tutorial: making a character mod
 
+Never made a mod? Start with [MAKE-A-MOD.md](../MAKE-A-MOD.md), a one-page guide with no coding.
+
 Anyone can make a mod with these steps: no AI needed, just the tools here, Python and your own discs. Read
 `HST-CHARACTER-STANDARD.md` first. Commands run from this repo's root; never commit `out/`, `iso/`, `extracted/`
 (game data).
