@@ -245,3 +245,43 @@ def test_committed_addon_zip_installs_in_blender(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert f"ADDON FROM {home}" in r.stdout, r.stdout + r.stderr
     assert "OPERATOR True" in r.stdout, r.stdout + r.stderr
+
+
+# B2: the help line under the Donor menu reads whole in the sidebar's HST mod tab and the export window at their
+# default widths (about 34 characters fit beside the INFO icon there)
+DONOR_LABELS = """
+import sys, bpy
+bpy.ops.preferences.addon_install(filepath=sys.argv[sys.argv.index("--") + 1])
+bpy.ops.preferences.addon_enable(module="hst_mod_addon")
+import hst_mod_addon
+class Layout:
+    def prop(self, *a, **k):
+        pass
+    def label(self, text, icon="NONE"):
+        print("LABEL", repr(text))
+scene = bpy.context.scene
+for ob in list(scene.objects):
+    bpy.data.objects.remove(ob)
+hst_mod_addon.draw_donor(Layout(), scene)  # no Starter_Rig
+bpy.ops.object.armature_add()
+bpy.context.object.name = hst_mod_addon.RIG
+hst_mod_addon.draw_donor(Layout(), scene)  # the Starter's rig
+"""
+LABEL_WIDTH = 34
+
+
+def test_donor_menu_labels_read_whole(tmp_path):
+    if not os.path.isfile(BLENDER) and not shutil.which(BLENDER):
+        pytest.skip("no Blender on this machine")
+    script = tmp_path / "labels.py"
+    script.write_text(DONOR_LABELS)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BLENDER_USER_")}
+    env["BLENDER_USER_RESOURCES"] = str(tmp_path / "home")
+    r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(script),
+                        "--", COMMITTED], capture_output=True, text=True, timeout=300, env=env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    import ast
+    labels = [ast.literal_eval(line[6:]) for line in r.stdout.splitlines() if line.startswith("LABEL ")]
+    assert len(labels) >= 2, r.stdout + r.stderr
+    long = [t for t in labels if len(t) > LABEL_WIDTH]
+    assert not long, f"cut off beside the Donor menu (over {LABEL_WIDTH} characters): {long}"

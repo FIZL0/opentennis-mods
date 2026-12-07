@@ -309,8 +309,11 @@ def menu_export(self, _context):
 def draw_donor(layout, scene):
     layout.prop(scene, "hst_donor")
     rig = scene.objects.get(RIG)
-    layout.label(text="Reshapes Starter_Rig to them, and sets mod.json" if rig else "Sets mod.json's donor to them",
-                 icon="INFO")
+    if rig:  # two lines: one of ~34 characters is all that reads whole in the sidebar and export window
+        layout.label(text="Reshapes Starter_Rig to them,", icon="INFO")
+        layout.label(text="and sets mod.json's donor", icon="BLANK1")
+    else:
+        layout.label(text="Sets mod.json's donor to them", icon="INFO")
 
 
 ISO = "hst_iso"  # without the add-on's preferences (run from the repo): the disc image's path, on the scene
