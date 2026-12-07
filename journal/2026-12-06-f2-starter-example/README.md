@@ -53,7 +53,7 @@ The second form finds Blender and runs the first.
 ## Not verified
 
 - The zip through the game's Add mod menu. There is no command-line way to do it, same as F1. The folder loads with `--mod` and `--inspect`.
-- Opening the .blend in the Blender window by a person. It was only checked headless. The test reads the scene, but the look in the viewport was not seen.
+- Opening the .blend in the Blender window by a person. It was checked headless only: the test reads the scene, and a Workbench render of the saved file from the front (blender.png) shows it upright, textured, in its T pose. The interactive viewport itself was not opened.
 - Blender versions before 5. make_blend.py turns on material nodes only when the material has none, which covers older Blender. This was not run.
 - The court is plain grey in the match screenshot. The court is not part of this task.
 
