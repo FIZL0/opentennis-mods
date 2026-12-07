@@ -35,12 +35,20 @@ After the fixes there is one popup, opened at the pointer (placed where the Expo
 - wtype Return to press Export in the browser: nothing happened (headless desktop, no keyboard focus). Export was pressed from inside Blender instead.
 - `swaymsg seat - cursor set`: no effect (no pointer device). Blender's window.cursor_warp was used instead.
 
+## Then on the person's own Hyprland desktop
+
+With the fixed add-on, both runs were repeated in the person's running Hyprland session (0.57.2), on a virtual monitor added for the check (`hyprctl output create headless F5CHECK`: 1920x1080 at scale 1.6, so only 1200x675 points, a harder fit than their real screen). A temporary window rule, the same kind as the partyboard test rule in their local.lua, kept Blender on workspace 41 there and stopped it taking focus (`hyprctl eval 'hl.window_rule({ name = "f5check", match = { class = "^blender$" }, workspace = "41 silent", no_initial_focus = true, ... })'`). Scripts: hypr-run.sh, hypr-launch.sh.
+- Failing rig: one popup, inside the window, plain words; status bar "The HST mod wasn't made: The game would refuse this mod (the problems above)." (5-hyprland-failing-rig-popup.jpg)
+- Good rig: Starter.zip and its folder written; status bar "HST mod saved as Starter.zip. In the game: Mods > Add mod, pick this file. Its folder: starter, beside it." shown whole. (6-hyprland-good-rig-report-line.jpg)
+- The person's visible screen kept its windows and focus throughout (checked with a grim of DP-1 during the run; that picture showed their own windows, so it was deleted, not kept).
+- Put back afterwards: the rule turned off (`enabled = false`), the virtual monitor removed (`hyprctl output remove F5CHECK`), no Blender left running.
+
 ## Not verified
 
-- **The person's own Hyprland desktop**: checked on a headless sway desktop of the same size and scale, so their screen was not covered. Hyprland's window decorations and placement may differ slightly. Blender opened the file browser as a separate window there; on Hyprland it may tile instead.
-- **Real mouse clicks** on the menus and the Export button: Blender's own operators drove them instead, as the headless desktop has no input devices.
+- **Real mouse clicks** on the menus and the Export button: Blender's own operators drove them instead (file.execute in the browser, cursor_warp for the pointer), as the virtual monitors have no input devices.
+- **The person's real 2400x1350-point monitor** itself: covered by the sway desktop of that size and the smaller Hyprland virtual monitor, not by opening Blender on their visible screen.
 - **An export that succeeds with Check WARN lines**: Blender may then show its own "Report: Warning" box. Not seen, since the starter rig has no warnings. MAKE-A-MOD.md line 68 says warnings show in the status bar, but the status bar shows the last report, the success line.
 
 ## Next
 
-If the person wants this on their real screen, a Hyprland headless output (`hyprctl output create headless`) would run the same check on Hyprland itself.
+Next: check what Blender shows when an export succeeds with check WARN lines (a rig with a WARN but no FAIL), and update MAKE-A-MOD.md line 68 if warnings don't end up in the status bar.
