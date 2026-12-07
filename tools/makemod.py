@@ -158,8 +158,12 @@ ADVICE = [
 def run_check(path):
     """check.py on one costume -> [(OK|WARN|FAIL, line, advice)]."""
     buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        check.check(path)
+    try:
+        with contextlib.redirect_stdout(buf):
+            check.check(path)
+    except Exception as e:  # noqa: BLE001
+        raise Problem(f"{os.path.basename(path)} couldn't be checked after fitting ({type(e).__name__}: {e}).",
+                      "Check the armature has HST's bone names and one skin (see standard/TUTORIAL.md).")
     out = []
     for line in buf.getvalue().splitlines():
         level, _, text = line.partition(" ")
@@ -213,7 +217,7 @@ def mod_problems(m, folder):
     else:
         char("params.base", p.get("base"))
         if not isinstance(p.get("override", {}), dict):
-            bad.append("`params.override` must be a list of stats by name, e.g. {\"SPE\": 10}, or {}.")
+            bad.append("`params.override` must be stats by column name with their values, e.g. {\"SPE\": 10}, or {}.")
     char("ai_row", m.get("ai_row"))
     if m.get("face") not in FACES:
         bad.append(f"`face` must be one of {', '.join(FACES)} (it is {json.dumps(m.get('face'))}).")
@@ -250,6 +254,8 @@ def write_zip(folder, path):
         for base, _, files in os.walk(folder):
             for f in sorted(files):
                 rel = os.path.relpath(os.path.join(base, f), folder).replace(os.sep, "/")
+                if rel.rsplit(".", 1)[-1].lower() not in ALLOWED:
+                    continue
                 z.write(os.path.join(base, f), rel)
 
 
@@ -321,6 +327,9 @@ def make(models, mod_path=None, out_dir=None, name=None, height=None):
                         "in the mod folder and run this again with --mod to change them")
 
         folder = os.path.join(out_dir, slug(str(mod.get("id") or "")) if mod.get("id") else "my_character")
+        if mod.get("id") and os.path.basename(folder) != mod["id"]:
+            say("NOTE", f"the folder is named {os.path.basename(folder)} (plain letters, digits and _); the id in "
+                        f"mod.json stays {mod['id']!r}")
         stage = os.path.join(work, "mod")
         os.makedirs(os.path.join(stage, "model"))
         for c, f in zip(costumes, built):

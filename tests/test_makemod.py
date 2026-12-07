@@ -157,6 +157,20 @@ def test_blend_makes_a_mod_with_its_mod_json(blender_files, tmp_path):
     assert sorted(zip_ok(str(tmp_path / "out" / "my_hero.zip"))) == ["mod.json", "model/c00.glb", "voice/P_0.wav"]
 
 
+def test_runs_under_blenders_python(blender_files, tmp_path):
+    """`blender -b --python tools/makemod.py -- MODEL.blend`: Blender's own Python, scipy kept out, makes the mod."""
+    _, _, out_blend = blender_files
+    guard = tmp_path / "no_scipy.py"
+    guard.write_text("import sys\nsys.modules['scipy'] = None\n")
+    r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python", str(guard), "--python",
+                        os.path.join(ROOT, "tools/makemod.py"), "--", out_blend, "--out", str(tmp_path)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "DONE" in r.stdout
+    assert passes(str(tmp_path / "hero" / "model/c00.glb")) == []
+    zip_ok(str(tmp_path / "hero.zip"))
+
+
 def test_plain_words_for_a_bad_mod_json(blender_files, tmp_path, capsys):
     _, out_glb, _ = blender_files
     bad = tmp_path / "mod.json"
