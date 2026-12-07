@@ -4,7 +4,7 @@ Added MAKE-A-MOD.md, a one-page guide for someone who has never made a mod. They
 
 - A link to it is at the top of README.md.
 - standard/TUTORIAL.md links to it.
-- README's Add mod path now reads Mods → Installed → Add mod. The stale line "The remaster has no mod loader yet" was already removed by D2.
+- The stale README line "The remaster has no mod loader yet" was already removed by D2, so nothing was left to fix.
 
 ## What was done and why
 

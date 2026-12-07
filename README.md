@@ -7,7 +7,7 @@ Hot Shots Tennis (PS2) remaster, [Hot Shots Tennis Rust](https://github.com/FIZL
 (HST below). They extract models, textures, animations,
 faces and voices, then rerig each character onto HST's player skeleton.
 
-HST loads these mods: put a mod folder in the game's `mods/`, or pick its `.zip` with Mods → Installed → Add mod (`--mod DIR` on the
+HST loads these mods: put a mod folder in the game's `mods/`, or pick its `.zip` with Mods → Add mod (`--mod DIR` on the
 command line); it also has a mod store. `standard/` defines what it loads.
 
 | Game | Platform | Characters |

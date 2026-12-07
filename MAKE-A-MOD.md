@@ -15,7 +15,7 @@ Hot Shots Tennis Rust. No coding, Python or discs are needed for the mod-making 
 
 Make the add-on zip with one terminal command, run inside the `opentennis-mods-main` folder.
 
-- **Windows:** right-click in the folder, choose Open in Terminal, then run (match the version in the path to yours):
+- **Windows:** right-click in the folder, choose Open in Terminal (PowerShell), then run (match the version in the path to yours):
 
   ```
   & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --python tools/makemod.py -- --addon-zip hst_mod_addon.zip
@@ -79,7 +79,7 @@ If the export fails, a popup "The HST mod wasn't made" lists problems from the c
 | Message starts with | What to do |
 |---|---|
 | "feet at y=0" (warning only) | Move the character so its soles touch the floor. |
-| "Bip01 height" | Too big or too small. Apply the scale (Ctrl+A > Scale), or set "Hip height" to 0.8 in the export window. |
+| "Bip01 height" (a warning, unless far too big or small) | Too big or too small. Apply the scale (Ctrl+A > Scale), or set "Hip height" to 0.8 in the export window. |
 | "54 core joints", "core parents", "bone axes", "rest pose" | The HST skeleton was changed. Start again from a fresh copy of `starter.blend` and copy your colours over. (Rest pose only: in Pose Mode clear it with Alt+R, Alt+G.) |
 | "≤4 weights" | In Weight Paint mode: Weights > Limit Total (4), then Weights > Normalize All. |
 | "face channels" or "blink_eye" (warnings) | A face channel was deleted from Head, so the face won't move for it. |
