@@ -194,8 +194,35 @@ def test_an_earlier_export_is_replaced(blender_files, tmp_path):
     (old / "model" / "c01.glb").write_bytes(b"old costume")
     (old / "mod.json").write_text("{}")
     assert makemod.main([out_glb, "--out", str(tmp_path)]) == 0
-    assert sorted(snapshot(old)) == ["mod.json", os.path.join("model", "c00.glb")]
+    assert sorted(snapshot(old)) == [".makemod", "mod.json", os.path.join("model", "c00.glb")]
     assert json.loads((old / "mod.json").read_text())["id"] == "hero"
+    assert makemod.main([out_glb, "--out", str(tmp_path)]) == 0, "its own earlier export is replaced again"
+    assert ".makemod" not in zip_ok(str(tmp_path / "hero.zip"))
+
+
+@pytest.mark.parametrize("added", ["textures/skin.png", "voice/P_0.wav", "notes.txt"])
+def test_a_file_added_to_an_earlier_export_keeps_it(blender_files, tmp_path, capsys, added):
+    """A file the modder put in an earlier export's folder, even one of a kind makemod writes, is never removed."""
+    _, out_glb, _ = blender_files
+    assert makemod.main([out_glb, "--out", str(tmp_path)]) == 0
+    mine = tmp_path / "hero" / added
+    mine.parent.mkdir(exist_ok=True)
+    mine.write_bytes(b"the modder's own")
+    before = snapshot(tmp_path / "hero")
+    assert makemod.main([out_glb, "--out", str(tmp_path)]) == 0
+    assert snapshot(tmp_path / "hero") == before
+    assert added in capsys.readouterr().out
+    assert (tmp_path / "hero.zip").is_file()
+
+
+def test_a_folder_from_before_the_list_keeps_all_but_mod_json_and_costumes(tmp_path):
+    """No list of what makemod wrote: only mod.json and model/cNN.glb are surely its own."""
+    (tmp_path / "voice").mkdir()
+    (tmp_path / "voice" / "P_0.wav").write_bytes(b"RIFF")
+    (tmp_path / "model").mkdir()
+    (tmp_path / "model" / "c00.glb").write_bytes(b"glTF")
+    (tmp_path / "mod.json").write_text("{}")
+    assert makemod.own_files(str(tmp_path)) == ["voice/P_0.wav"]
 
 
 def test_runs_under_blenders_python(blender_files, tmp_path):

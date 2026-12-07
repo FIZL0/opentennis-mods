@@ -158,4 +158,17 @@ def test_an_earlier_export_is_replaced(setup, tmp_path):
     (old / "mod.json").write_text("{}")
     said = blender(setup, setup[2], str(tmp_path / "Hero.zip"))
     assert "RESULT {'FINISHED'}" in said, said
-    assert sorted(test_makemod.snapshot(old)) == ["mod.json", os.path.join("model", "c00.glb")]
+    assert sorted(test_makemod.snapshot(old)) == [".makemod", "mod.json", os.path.join("model", "c00.glb")]
+
+
+def test_a_texture_painted_into_an_earlier_export_is_kept(setup, tmp_path):
+    """A file the modder added to an earlier export's folder survives the next export; the zip is still made."""
+    out = str(tmp_path / "Hero.zip")
+    assert "RESULT {'FINISHED'}" in blender(setup, setup[2], out)
+    (tmp_path / "hero" / "textures").mkdir()
+    (tmp_path / "hero" / "textures" / "skin.png").write_bytes(b"\x89PNG painted")
+    before = test_makemod.snapshot(tmp_path / "hero")
+    said = blender(setup, setup[2], out)
+    assert "RESULT {'FINISHED'}" in said, said
+    assert "The mod's folder wasn't written" in said and "textures/skin.png" in said, said
+    assert test_makemod.snapshot(tmp_path / "hero") == before
