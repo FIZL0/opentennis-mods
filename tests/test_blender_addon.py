@@ -285,3 +285,39 @@ def test_donor_menu_labels_read_whole(tmp_path):
     assert len(labels) >= 2, r.stdout + r.stderr
     long = [t for t in labels if len(t) > LABEL_WIDTH]
     assert not long, f"cut off beside the Donor menu (over {LABEL_WIDTH} characters): {long}"
+
+
+# B3: the help line under Load donor's moves reads whole in the sidebar's HST mod tab at its default width
+MOTIONS_LABELS = """
+import sys, bpy
+bpy.ops.preferences.addon_install(filepath=sys.argv[sys.argv.index("--") + 1])
+bpy.ops.preferences.addon_enable(module="hst_mod_addon")
+import hst_mod_addon, hst_motions
+class Layout:
+    def operator(self, *a, **k):
+        pass
+    def prop(self, *a, **k):
+        pass
+    def label(self, text, icon="NONE"):
+        print("LABEL", repr(text))
+scene = bpy.context.scene
+bpy.data.actions.new(sorted(hst_motions.hst_disc.NAMES)[0])  # one donor's move loaded
+hst_mod_addon.draw_motions(Layout(), scene)
+"""
+
+
+def test_motions_labels_read_whole(tmp_path):
+    if not os.path.isfile(BLENDER) and not shutil.which(BLENDER):
+        pytest.skip("no Blender on this machine")
+    script = tmp_path / "labels.py"
+    script.write_text(MOTIONS_LABELS)
+    env = {k: v for k, v in os.environ.items() if not k.startswith("BLENDER_USER_")}
+    env["BLENDER_USER_RESOURCES"] = str(tmp_path / "home")
+    r = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", str(script),
+                        "--", COMMITTED], capture_output=True, text=True, timeout=300, env=env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    import ast
+    labels = [ast.literal_eval(line[6:]) for line in r.stdout.splitlines() if line.startswith("LABEL ")]
+    assert labels, r.stdout + r.stderr
+    long = [t for t in labels if len(t) > LABEL_WIDTH]
+    assert not long, f"cut off under Load donor's moves (over {LABEL_WIDTH} characters): {long}"

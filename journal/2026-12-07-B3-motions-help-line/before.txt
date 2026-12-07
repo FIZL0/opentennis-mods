@@ -1,0 +1,8 @@
+>       assert not long, f"cut off under Load donor's moves (over {LABEL_WIDTH} characters): {long}"
+E       AssertionError: cut off under Load donor's moves (over 34 characters): ["Changed moves go into the mod's motions.glb"]
+E       assert not ["Changed moves go into the mod's motions.glb"]
+
+tests/test_blender_addon.py:323: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_blender_addon.py::test_motions_labels_read_whole - Assertio...
+1 failed, 13 deselected in 1.06s

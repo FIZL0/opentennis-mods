@@ -423,7 +423,8 @@ def draw_motions(layout, scene):
     layout.operator(HST_OT_load_donor_motions.bl_idname, icon="ARMATURE_DATA")
     if any(True for _ in _motions().motion_actions()):
         layout.prop(scene, "hst_move")
-        layout.label(text="Changed moves go into the mod's motions.glb", icon="INFO")
+        layout.label(text="Changed moves go into the mod's", icon="INFO")
+        layout.label(text="motions.glb", icon="BLANK1")
 
 
 class VIEW3D_PT_hst_mod(bpy.types.Panel):
