@@ -126,8 +126,27 @@ def quat_mat(q):
 
 
 def mat_quat(m):
-    from scipy.spatial.transform import Rotation
-    return Rotation.from_matrix(m).as_quat()  # x y z w
+    """Rotation matrix (3x3, or a stack of them) -> unit quaternion x y z w. Markley's method, as scipy's
+    Rotation.from_matrix (same signs), in numpy alone so the tools run under Blender's bundled Python."""
+    m = np.asarray(m, dtype=np.float64)
+    one = m.ndim == 2
+    m = m.reshape(-1, 3, 3)
+    q = np.empty((len(m), 4))
+    for n, r in enumerate(m):
+        u, _, vt = np.linalg.svd(r)  # the nearest rotation, as scipy takes for a scaled or noisy matrix
+        r = u @ np.diag([1, 1, np.sign(np.linalg.det(u @ vt)) or 1]) @ vt
+        d = [r[0, 0], r[1, 1], r[2, 2], r[0, 0] + r[1, 1] + r[2, 2]]
+        c = int(np.argmax(d))
+        if c == 3:
+            q[n] = [r[2, 1] - r[1, 2], r[0, 2] - r[2, 0], r[1, 0] - r[0, 1], 1 + d[3]]
+        else:
+            i, j, k = c, (c + 1) % 3, (c + 2) % 3
+            q[n, i] = 1 - d[3] + 2 * r[i, i]
+            q[n, j] = r[j, i] + r[i, j]
+            q[n, k] = r[k, i] + r[i, k]
+            q[n, 3] = r[k, j] - r[j, k]
+        q[n] /= np.linalg.norm(q[n])
+    return q[0] if one else q
 
 
 def node_mat(n):
