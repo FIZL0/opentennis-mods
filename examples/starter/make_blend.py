@@ -304,8 +304,8 @@ def main():
         part(f"Thigh.{s}", tube(th + sx * 0.005, ca, 0.068, 0.05, "skin"), [f"Bip01{s}Thigh", f"Bip01{s}Calf"])
         part(f"Calf.{s}", tube(ca, ft, 0.05, 0.036, "skin"), [f"Bip01{s}Calf", f"Bip01{s}Foot"])
         sock_top = ft + (ca - ft) * 0.35
-        part(f"Sock.{s}", tube(sock_top, ft, 0.042, 0.04, "sock", steps=2, cap=0.2), [f"Bip01{s}Foot"],
-             fixed=[(f"Bip01{s}Foot", 1.0)])
+        part(f"Sock.{s}", tube(sock_top, ft - Vector((0, 0, 0.05)), 0.042, 0.04, "sock", steps=2, cap=0.2),
+             [f"Bip01{s}Calf", f"Bip01{s}Foot"])  # runs down into the shoe, bends with the ankle
         sv, sf, su = ellipsoid(Vector((ft.x, (ft.y + toe.y) / 2 - 0.01, 0.06)), (0.052, 0.12, 0.095), "shoe", seg=16, rings=10)
         sv = [Vector((v.x, v.y, max(v.z, 0.0))) for v in sv]  # flat soles on the floor
         part(f"Shoe.{s}", (sv, sf, su), [f"Bip01{s}Foot", f"Bip01{s}Toe0"])
@@ -416,6 +416,7 @@ def main():
     scene["starter_about"] = ("Starter, the example HST character mod: change the parts, the texture or the shape "
                               "keys, then run tools/makemod.py on this file.")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    bpy.context.preferences.filepaths.save_version = 0  # no starter.blend1 backup beside it
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out), compress=True)
     print(f"wrote {out}")
 

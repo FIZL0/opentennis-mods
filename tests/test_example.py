@@ -88,21 +88,33 @@ high = max((o.matrix_world @ v.co).z for o in bpy.data.objects if o.type == "MES
 open(out, "w").write(repr({
     "packed": [i.name for i in bpy.data.images if i.packed_file],
     "keys": {o.name: [k.name for k in o.data.shape_keys.key_blocks] for o in heads},
-    "bones": len(rig.data.bones), "low": low, "high": high,
+    "bones": len(rig.data.bones), "low": low,
+    "meshes": sorted((o.name, len(o.data.vertices), round(sum((o.matrix_world @ v.co).z for v in o.data.vertices), 4))
+                     for o in bpy.data.objects if o.type == "MESH"), "high": high,
     "head_z": rig.data.bones["Bip01Head"].head_local.z, "pelvis_z": rig.data.bones["Bip01Pelvis"].head_local.z}))
 """
+
+
+def scene(blend, tmp_path):
+    script, out = tmp_path / "scene.py", tmp_path / "scene.txt"
+    script.write_text(SCENE)
+    r = subprocess.run([BLENDER, "-b", str(blend), "--python", str(script), "--", str(out)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and out.is_file(), r.stdout + r.stderr
+    return eval(out.read_text())  # noqa: S307 (our own script's repr)
+
+
+def test_committed_blend_is_what_make_blend_makes(rebuilt, tmp_path):
+    """starter.blend has not drifted from make_blend.py, and the rebuild leaves no .blend1 backup."""
+    assert scene(os.path.join(EX, "starter.blend"), tmp_path) == scene(rebuilt, tmp_path)
+    assert not os.path.exists(str(rebuilt) + "1")
 
 
 def test_blend_opens_upright_and_easy_to_change(tmp_path):
     """The committed .blend: Z up with the feet on the floor, 54 bones, the texture packed, the face's shape keys on
     the Head."""
     need_blender()
-    script, out = tmp_path / "scene.py", tmp_path / "scene.txt"
-    script.write_text(SCENE)
-    r = subprocess.run([BLENDER, "-b", os.path.join(EX, "starter.blend"), "--python", str(script), "--", str(out)],
-                       capture_output=True, text=True, timeout=300)
-    assert r.returncode == 0 and out.is_file(), r.stdout + r.stderr
-    s = eval(out.read_text())  # noqa: S307 (our own script's repr)
+    s = scene(os.path.join(EX, "starter.blend"), tmp_path)
     assert s["bones"] == 54
     assert s["packed"] == ["starter_texture.png"]
     assert set(s["keys"]) == {"Head"} and FACE <= set(s["keys"]["Head"])

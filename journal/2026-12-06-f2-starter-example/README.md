@@ -21,7 +21,8 @@ The second form finds Blender and runs the first.
   - The Head holds the eyes, brows and mouth. It has shape keys for the 9 face channels in standard §4a: blink_eye, and joy, anger, sorrow and doki for _eye and _mouth. Each moves its features in its own frame on the face surface.
 - `examples/starter/starter.blend`: the output, about 230 KB, committed.
 - `examples/starter/mod.json`: id `starter`, name `Starter`, donor 0 (Ashley, pc00). params.base and ai_row are 0, the hand is right, and face morph is on.
-- `tests/test_example.py`: 3 tests.
+- `tests/test_example.py`: 4 tests.
+  - The committed .blend matches a fresh rebuild (parts, vertex counts, heights, bones, shape keys, packed image), and a rebuild leaves no `.blend1` backup.
   - Rebuilds the .blend with make_blend.py and runs makemod on it.
   - Runs makemod on the committed .blend.
   - For both, every check.py line is OK with no WARN. mod.json is kept. The zip holds mod.json and model/c00.glb, all 9 face channels, one image, one material and all 19 parts.
@@ -36,7 +37,9 @@ The second form finds Blender and runs the first.
 ## What failed on the way
 
 - The first hair cap hid the eyebrows. It was cut lower.
-- The first shoes floated under the ankles in the game's inspect view. They were made taller so they meet the socks.
+- The first shoes floated under the ankles in the game's inspect view. They were made taller, and the socks now run down into the shoes and bend between calf and foot, so no gap opens when the foot points.
+- The first commit held `starter.blend1`, Blender's backup from saving over the file (found by the spec review). It was removed, and make_blend.py now saves with backups off.
+- The inspect check as the brief words it (`--inspect "<ISO>" --mod DIR`) draws nothing: `--inspect` takes a list of HST character numbers or mod folders, so it read the ISO as a mod folder (log: `…iso/mod.json: Not a directory`). The working form is `--inspect DIR`.
 
 ## Checks run
 
@@ -46,9 +49,14 @@ The second form finds Blender and runs the first.
 
 ![The nine face channels](faces.png)
 
-- opentennis `target/release/hst` with "Hot Shots Tennis (USA).iso" and `--inspect DIR --shot --shot-at 60`: loads, poses with the racket, and the log has no mod error.
-- `hst` with the ISO and `--mod DIR --play --shot play.png --shot-at 8`: Starter is shown as 1P, upright, with the racket in hand, in a doubles match. Exit 0, no panic or error.
-- `python3 -m pytest tests/test_example.py`: 3 passed, about 3 s.
+- opentennis `target/release/hst` with "Hot Shots Tennis (USA).iso" and `--inspect DIR --shot inspect.png --shot-at 60`: loads, poses with the racket, and the log has no mod error.
+
+![Starter in the inspect pose](inspect.png)
+
+- `hst` with the ISO and `--mod DIR --play --shot match.png --shot-at 8` (the picture at the top): Starter is shown as 1P, upright, with the racket in hand, in a doubles match. Exit 0, no panic or error.
+- `python3 -m pytest tests/test_example.py tests/test_makemod.py`: 11 passed, about 4 s.
+
+![starter.blend rendered from the front in Blender](blender.png)
 
 ## Not verified
 
@@ -59,4 +67,4 @@ The second form finds Blender and runs the first.
 
 ## Next
 
-- D1 (the guide) can point at examples/starter as the starting point to copy.
+Next: D1 (the guide) can point at examples/starter as the starting point to copy, and give `--inspect DIR` (not `--inspect ISO --mod DIR`) as the way to look at a mod.
