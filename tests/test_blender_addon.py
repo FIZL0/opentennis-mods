@@ -132,3 +132,30 @@ def test_a_folder_that_isnt_a_mod_is_left_alone(setup, tmp_path):
     assert "The mod's folder wasn't written" in said
     assert sorted(os.listdir(tmp_path / "hero")) == ["mine.txt"]
     assert (tmp_path / "Hero.zip").is_file()
+
+
+def test_a_modders_own_folder_with_a_mod_json_is_left_alone(setup, tmp_path):
+    """B1, as seen following MAKE-A-MOD.md: the starter's folder (a .blend, a painted PNG, its mod.json) is named after
+    the id and the zip is saved beside that folder. Every file survives as it was; the zip is still made."""
+    src = tmp_path / "hero"
+    src.mkdir()
+    (src / "starter.blend").write_bytes(b"BLENDER the modder's work")
+    (src / "paint.png").write_bytes(b"\x89PNG painted")
+    (src / "mod.json").write_text('{"id": "hero"}')
+    before = test_makemod.snapshot(src)
+    said = blender(setup, setup[2], str(tmp_path / "Hero.zip"))
+    assert "RESULT {'FINISHED'}" in said, said
+    assert test_makemod.snapshot(src) == before, "the modder's own files must survive as they were"
+    assert "The mod's folder wasn't written" in said, said
+    assert (tmp_path / "Hero.zip").is_file()
+
+
+def test_an_earlier_export_is_replaced(setup, tmp_path):
+    """A folder holding only what an export writes is replaced by the new export."""
+    old = tmp_path / "hero"
+    (old / "model").mkdir(parents=True)
+    (old / "model" / "c01.glb").write_bytes(b"old costume")
+    (old / "mod.json").write_text("{}")
+    said = blender(setup, setup[2], str(tmp_path / "Hero.zip"))
+    assert "RESULT {'FINISHED'}" in said, said
+    assert sorted(test_makemod.snapshot(old)) == ["mod.json", os.path.join("model", "c00.glb")]

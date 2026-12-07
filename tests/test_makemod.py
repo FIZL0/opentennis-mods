@@ -157,6 +157,47 @@ def test_blend_makes_a_mod_with_its_mod_json(blender_files, tmp_path):
     assert sorted(zip_ok(str(tmp_path / "out" / "my_hero.zip"))) == ["mod.json", "model/c00.glb", "voice/P_0.wav"]
 
 
+def snapshot(folder):
+    """Every file under folder -> its bytes, by its path in the folder."""
+    out = {}
+    for base, _, files in os.walk(folder):
+        for f in files:
+            full = os.path.join(base, f)
+            out[os.path.relpath(full, folder)] = open(full, "rb").read()
+    return out
+
+
+def test_a_modders_own_folder_is_never_removed(blender_files, tmp_path, capsys):
+    """The first-mod guide's slip (B1): the .blend's own folder is named after the id and --out is its parent, so the
+    mod's folder is that very folder. Every file in it survives as it was; the zip is still made, and it says why."""
+    _, _, out_blend = blender_files
+    src = tmp_path / "my_hero"
+    src.mkdir()
+    shutil.copy(out_blend, src / "starter.blend")
+    (src / "paint.png").write_bytes(b"\x89PNG painted")
+    (src / "mod.json").write_text(json.dumps({"standard": 1, "id": "my_hero", "name": "My Hero", "donor": 3,
+                                              "hand": "left", "params": {"base": 3, "override": {}}, "ai_row": 5,
+                                              "face": "morph"}))
+    before = snapshot(src)
+    assert makemod.main([str(src / "starter.blend"), "--out", str(tmp_path)]) == 0
+    said = capsys.readouterr().out
+    assert snapshot(src) == before, "the modder's own files must survive as they were"
+    assert "wasn't written" in said and str(src) in said, said
+    assert sorted(zip_ok(str(tmp_path / "my_hero.zip"))) == ["mod.json", "model/c00.glb"]
+
+
+def test_an_earlier_export_is_replaced(blender_files, tmp_path):
+    """A folder holding only what makemod writes (an earlier export) is still replaced: a stale costume goes."""
+    _, out_glb, _ = blender_files
+    old = tmp_path / "hero"
+    (old / "model").mkdir(parents=True)
+    (old / "model" / "c01.glb").write_bytes(b"old costume")
+    (old / "mod.json").write_text("{}")
+    assert makemod.main([out_glb, "--out", str(tmp_path)]) == 0
+    assert sorted(snapshot(old)) == ["mod.json", os.path.join("model", "c00.glb")]
+    assert json.loads((old / "mod.json").read_text())["id"] == "hero"
+
+
 def test_runs_under_blenders_python(blender_files, tmp_path):
     """`blender -b --python tools/makemod.py -- MODEL.blend`: Blender's own Python, scipy kept out, makes the mod."""
     _, _, out_blend = blender_files

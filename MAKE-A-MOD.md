@@ -60,8 +60,9 @@ Leave the rest.
 
 File > Save, then File > Export > HST mod (.zip). Save it **in the same folder as your `starter.blend`**, for
 example as `my_hero.zip`. Blender says it was saved. A folder named after the id is also written beside the zip.
-**Careful:** the export replaces a mod folder of that name, with everything in it, so do not keep your own files
-there.
+The export only replaces a folder of that name that holds nothing but what an earlier export wrote. If that folder
+holds anything else, such as your `.blend`, a painted texture or notes, it is left as it is and Blender warns that
+the mod's folder wasn't written; the zip is still saved and has everything.
 
 ## Step 5: Play it
 
