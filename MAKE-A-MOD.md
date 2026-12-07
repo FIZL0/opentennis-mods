@@ -1,15 +1,14 @@
 # Make a mod: a step-by-step guide
 
 For someone who has never made a mod. You copy an example character, change it a little, and load it into
-Hot Shots Tennis Rust. No coding, Python or discs are needed for the mod-making itself.
+OpenTennis. No coding, Python or discs are needed for the mod-making itself.
 
-Hot Shots Tennis Rust and OpenTennis (the name on the download page, the files and the title screen) are the same
-game; its Mac download is for Apple Silicon only (M1 and later).
+OpenTennis's Mac download is for Apple Silicon only (M1 and later).
 
 ## What you need
 
 - A Windows, Mac or Linux computer.
-- [Hot Shots Tennis Rust](https://github.com/FIZL0/opentennis/releases/latest), with your own disc image.
+- [OpenTennis](https://github.com/FIZL0/opentennis/releases/latest), with your own disc image.
 - [Blender 5 or newer](https://www.blender.org) (the example was saved with 5.3).
 - For changing moves (see [Moves](#moves)): your own Hot Shots Tennis (USA) disc image, and Blender 4.4 or newer.
 - This repo, [opentennis-mods](https://github.com/FIZL0/opentennis-mods): Code > Download ZIP, then unzip it.

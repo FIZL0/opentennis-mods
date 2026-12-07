@@ -9,9 +9,9 @@ detail. (Format after mattpocock/skills domain-modeling, MIT.)
 **HST**:
 Hot Shots Tennis (PS2) and its remaster, the game these mods are for.
 _Said_: the game, the remaster
-_On screen_: Hot Shots Tennis Rust
+_On screen_: OpenTennis
 _In code_: ../opentennis, hst-data crate
-_Avoid_: OpenTennis (the repo name only)
+_Avoid_: Hot Shots Tennis Rust
 
 **Mod**:
 A folder (or its zip) the game loads to add a character, umpire, court or texture pack.
