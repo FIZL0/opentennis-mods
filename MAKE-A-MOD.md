@@ -29,18 +29,18 @@ Disk..., and pick `hst_mod_addon.zip`. Tick "HST mod (.zip)" if it is not ticked
 
 ## Step 2: Copy the example
 
-Copy the folder `examples/starter` to a new folder, for example `my_hero`, so the original stays. Keep `mod.json`
-next to `starter.blend`. In Blender, open `starter.blend` from your copy with File > Open.
+Copy the folder `examples/starter` to a new folder, for example `my_work`, so the original stays. Do not give it
+the same name as your mod's id (step 3). Keep `mod.json` next to `starter.blend`. In Blender, open `starter.blend` from your copy with File > Open.
 
 ## Step 3: Change things (any or all)
 
 **Colours.** Click the "Texture Paint" tab. The left half shows `starter_texture.png`.
 
-1. Image > Save As... and save it as a PNG.
-2. Change the colours in any paint program. It is a 4 x 4 grid of squares. Top row: skin, hair (also eyebrows),
-   shirt (with chest band), shorts. Second row: socks, shoes (with soles), eyes, mouth. The grey checker squares
-   are unused.
-3. In Blender: Image > Replace..., pick your PNG, then Image > Pack so it is saved inside the `.blend`.
+1. In the Image menu above the picture: Image > Save As... and save it as a PNG in your copy's folder.
+2. Change the colours in any paint program and save over that PNG. It is a 4 x 4 grid of squares. Top row: skin,
+   hair (also eyebrows), shirt (with chest band), shorts. Second row: socks, shoes (with soles), eyes, mouth. The
+   grey checker squares are unused.
+3. In Blender: Image > Reload, then Image > Pack so the new picture is saved inside the `.blend`.
 
 **Shape.** Click the "Layout" tab. In the list of names at the top right, click a part (Head, Hair, Torso,
 Shorts, Shoe.L, Shoe.R, ...). Move the mouse over the 3D view, press Tab (Edit Mode), A (select all), then S to
@@ -58,8 +58,10 @@ Leave the rest.
 
 ## Step 4: Export the zip
 
-File > Save, then File > Export > HST mod (.zip). Choose where to save it and name it, for example `my_hero.zip`.
-Blender says it was saved. A folder named after the id is also written beside the zip.
+File > Save, then File > Export > HST mod (.zip). Save it **in the same folder as your `starter.blend`**, for
+example as `my_hero.zip`. Blender says it was saved. A folder named after the id is also written beside the zip.
+**Careful:** the export replaces a mod folder of that name, with everything in it, so do not keep your own files
+there.
 
 ## Step 5: Play it
 
@@ -87,7 +89,7 @@ If the export fails, a popup "The HST mod wasn't made" lists problems from the c
 | No "HST mod (.zip)" in File > Export | Tick the add-on in Preferences. |
 
 Optional, to look at a mod without the menus (folder, not zip):
-`hst "Hot Shots Tennis (USA).iso" --inspect PATH/my_hero`
+`hst "Hot Shots Tennis (USA).iso" --inspect PATH/my_work/my_hero`
 
 ## What not to do
 
