@@ -5,40 +5,71 @@ Hot Shots Tennis (PS2) remaster, [Hot Shots Tennis Rust](https://github.com/FIZL
 (HST below). They extract models, textures, animations,
 faces and voices, then rerig each character onto HST's player skeleton.
 
-The remaster has no mod loader yet. `standard/` defines what one should load.
+HST loads these mods: put a mod folder in the game's `mods/`, or pick its `.zip` with Mods → Add mod (`--mod DIR` on the
+command line); it also has a mod store. `standard/` defines what it loads.
 
 | Game | Platform | Characters |
 |---|---|---|
 | Hot Shots Golf Fore! | PS2 | 24 × 8 costumes |
 | Hot Shots Tennis: Get a Grip | PSP | 15 |
-| Hot Shots Golf: Open Tee 2 | PSP | 22 |
+| Hot Shots Golf: Open Tee 2 | PSP | 21 |
 | Hot Shots Golf: Out of Bounds | PS3 | 17 × 6 costumes; the PSN edition adds 6 DLC outfits each and 3 guests (20 characters) |
 
 **No game data is in this repo.** You supply your own disc images. Everything taken from them goes in `iso/`,
 `extracted/` and `out/`, which git ignores.
+
+## Make your own mod
+
+A skinned model whose joints use 3ds Max Biped names (`Bip01 L Thigh`; see `standard/TUTORIAL.md`) becomes a mod
+folder plus a `.zip` for Add mod. No discs are needed.
+
+```sh
+python3 tools/makemod.py MODEL.blend                          # or a .glb exported from Blender
+blender -b --python tools/makemod.py -- MODEL.blend           # with Blender's own Python
+python3 tools/makemod.py --addon-zip hst_mod_addon.zip        # Blender add-on: File > Export > HST mod (.zip)
+```
+
+`python3 tools/makemod.py --help` lists the options (extra costumes, your own mod.json, name, height).
 
 ## Layout
 
 ```
 standard/   the character mod standard, the court/umpire mod standard, the HST skeleton as JSON, and a step-by-step tutorial
 notes/      format notes for each game: where things live, file layouts, rosters, known gaps
+extras/     committed mods that hold no game data (Bigger Chief)
+tests/      pytest tests for makemod and the Blender add-on
+plan/       task list (TODO.md, DONE.md)
+journal/    notes on each task
 tools/
   unxb/       Rust: unpacks the `xe\0\x01` archives every game uses (little-endian on PS2/PSP, big-endian on PS3)
   fore2gltf/  Rust: Fore! (and HST's own) MDL/MTL/TM2/ANI/MOR to glTF, using Hot Shots Tennis Rust's hst-data crate
   psp2gltf/   Python: GIM/I3R/I3M/TAT (Get a Grip, Open Tee 2) to glTF; render.py is a small software renderer
+    hstskel/  Rust: prints an HST model's node tree
   oob2gltf/   Python: REM/MOT/MOR/DDS (Out of Bounds) to glTF
   audio.py    every sound bank to WAV (vgmstream; Fore!'s PS2 banks are decoded directly)
   voices.py   folders of each character's voice lines
   voice_lang.py  language of each packaged mod's voice lines (speech recognition; catches a Japanese bank)
+  voice_candidates.py  golf voice lines the packager left out, transcribed and sorted
+  makemod.py  a Blender .blend/.glb to a ready mod folder and zip
+  blender/    the Blender add-on around makemod.py
+  texpack.py  a texture pack from your edited textures
+  unpkg.py    unpacks Out of Bounds' PSN .pkg
+  fresh.py    refuses to package from a branch behind main
+  store_index/  builds the mod store's index.json (a GitHub workflow runs it every 5 minutes; the Hugging Face Space in space/ isn't deployed)
   rerig/      rerig onto the HST skeleton, conformance check, batch run, mod packaging
 ```
 
 ## Requirements
 
+Making your own mod needs only Python with numpy (or just Blender): no Rust and no discs.
+
 - Rust (cargo), and a checkout of [OpenTennis](https://github.com/FIZL0/opentennis) next to this
   one as `../opentennis`, since `fore2gltf` depends on its `hst-data` crate.
-- Python 3 with numpy, scipy and Pillow (and `cryptography` for Out of Bounds' PSN `.pkg`).
+- Python 3 with numpy and Pillow; `scipy` only for Out of Bounds (`tools/oob2gltf/`) and the umpire select pictures
+  (`export_getagrip_umpire_previews.py`); `cryptography` for Out of Bounds' PSN `.pkg`; `huggingface_hub` for
+  `tools/store_index/`; `faster-whisper` for `voice_lang.py` and `voice_candidates.py`; `pytest` for `tests/`.
 - `vgmstream-cli`, `ffmpeg` and `7z`.
+- Blender, for `makemod.py` on a `.blend` and for the add-on (a `.glb` needs only Python with numpy).
 - Optional: `npx` with the `gltf-validator` npm package, for checking output files.
 
 ## Building the mods
@@ -52,26 +83,25 @@ complete edition with every DLC; it is unpacked for you and wins over the disc).
 ./build.sh fore oob   # just these games
 ```
 
-This builds the same mods as listed under Status, with their stats, voices and reactions from
-`tools/rerig/*_data.py`, into `out/mods/<game>_pcNN_<name>/`. Discs are recognised by disc ID (US releases:
-SCUS-97401, UCUS-98701, UCUS-98614, UCUS-98693, BCUS-98115 or NPUA80765, and HST's SCUS-97610), so the filenames don't matter. Each game builds
+This builds the character mods listed under Status (courts and umpires are separate steps under Pipeline), with their
+stats, voices and reactions from `tools/rerig/*_data.py`, into `out/mods/<game>_pcNN_<name>/`. Discs are recognised by
+disc ID (US releases: SCUS-97401, UCUS-98701, UCUS-98693, BCUS-98115 or NPUA80765, and HST's SCUS-97610), so the filenames don't matter. Each game builds
 on its own, except:
 
 - the golf games use Get a Grip's rackets. If that disc is there it's built too; if not, golf mods hold HST rackets from your disc only (`disc_racket`).
-- Open Tee's face emotions come from Open Tee 2's face animations. Without that disc, Open Tee faces have only the neutral face.
-- Open Tee 2's first ten characters take their winning voice lines from Open Tee's audio. Without that disc they have none.
 - stat overrides and reaction timing come from Hot Shots Tennis itself (SCUS-97610): put its `.iso` in `iso/` too (or have `../opentennis/context/xb`). Without it the mods keep their donor character's stats.
 
 ## Pipeline
 
-The steps `build.sh` runs, by hand. It skips the HST reference rigs and `make_skeleton.py`, because `standard/hst_skeleton.json` is committed.
+The steps `build.sh` runs, by hand. The last lines of step 4 (umpires, Bigger Chief, courts) are extra; build.sh
+doesn't run them. It skips the HST reference rigs and `make_skeleton.py`, because `standard/hst_skeleton.json` is committed.
 
 ```sh
 # 1. Unpack each disc image into extracted/<game>/
 #    (7z x on the ISO; Out of Bounds is a decrypted PS3 folder, linked as extracted/oob)
-#    Game names: fore getagrip opentee opentee2 oob
+#    Game names: fore getagrip opentee2 oob
 cargo build --release --manifest-path tools/unxb/Cargo.toml
-for g in fore getagrip opentee opentee2 oob; do
+for g in fore getagrip opentee2 oob; do
   tools/unxb/target/release/unxb extracted/$g/ out/files/$g
 done
 
@@ -84,14 +114,14 @@ python3 tools/psp2gltf/export_opentee2.py
 python3 tools/oob2gltf/export.py
 
 # 3. Audio -> out/audio, plus per-character voice folders in out/voices
-for g in fore getagrip opentee opentee2 oob; do python3 tools/audio.py $g 8; done
+for g in fore getagrip opentee2 oob; do python3 tools/audio.py $g 8; done
 python3 tools/voices.py
 
 # 4. Rerig to the HST standard and package -> out/rerig, out/mods
 python3 tools/rerig/make_skeleton.py   # standard/hst_skeleton.json, from the HST reference rigs
 python3 tools/rerig/batch.py           # every character; writes out/rerig/<game>/check.txt
 python3 tools/rerig/package.py         # out/mods/<game>_pcNN_<name>/
-python3 tools/rerig/hst_umpires.py     # HST's own five chair umpires, stood up -> out/mods/hst_umpire_NN_<name>/ (needs ../opentennis: ISO, context/xb, hst-gltf + bankwav built)
+python3 tools/rerig/hst_umpires.py     # HST's own four chair umpires, stood up -> out/mods/hst_umpire_NN_<name>/ (needs ../opentennis: ISO, context/xb, hst-gltf + bankwav built)
 python3 tools/rerig/hst_bigger_chief.py   # Big Chief at 1.5x size, 3x shot power, 1/4 run (only a mod.json: disc_body, standard §6) -> extras/hst_bigger_chief/ (committed) and out/mods/hst_bigger_chief/
 python3 tools/rerig/gag_umpires.py && python3 tools/psp2gltf/export_getagrip_umpires.py && python3 tools/psp2gltf/export_getagrip_umpire_previews.py   # Get a Grip's eight chair umpires + their select pictures
 python3 tools/psp2gltf/export_getagrip_courts.py && python3 tools/psp2gltf/export_getagrip_court_loading.py   # Get a Grip's sixteen courts + their loading pictures
@@ -156,8 +186,9 @@ bone as `spring.oob`.
 
 ## Status
 
-- **Rerigged:** 356 models from five games, all passing `check.py`. They're packaged as 87 mods, and all render
-  intact.
+- **Rerigged:** 461 models from four games (Fore! 192, Get a Grip 30, Open Tee 2 22, Out of Bounds 217), all passing
+  `check.py`, packaged as 80 character mods. Also 16 Get a Grip courts, 12 chair umpires (8 Get a Grip, 4 HST) and
+  Bigger Chief.
 - **Spot-checked by eye:** HST motions on one character from each game and on edge cases (a very small
   character, one with no neck bone).
 - **Every game's mods** now carry stats ranked onto `TParam` (`params.override`, with `params_why`), an
@@ -172,5 +203,6 @@ bone as `spring.oob`.
   `version`), so no seam shows down the middle of a mirrored face.
 - **Still open** (also listed per character in each `mod.json` `todo`):
   - confirming handedness (golf mods with a left glove are already left-handed and pre-mirrored, `tools/rerig/mirror.py`);
+  - checking by ear which voice lines belong in programs 1 and 2 (`st_ji`/`st_nb`).
 
 Known gaps for each game are in `notes/<game>.md`.
