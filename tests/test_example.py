@@ -165,6 +165,37 @@ def test_blend_opens_upright_and_easy_to_change(v, tmp_path):
     assert s["base"] == (n or None)
 
 
+LEGS = """
+import sys, bpy
+out = sys.argv[sys.argv.index("--") + 1]
+rig = bpy.data.objects["Starter_Rig"]
+def zs(name, side=None):
+    o = bpy.data.objects[name]
+    return [(o.matrix_world @ v.co) for v in o.data.vertices]
+got = {}
+for s, side in (("L", 1), ("R", -1)):
+    thigh = [p.z for p in zs(f"Thigh.{s}")]
+    hem = min(p.z for p in zs("Shorts") if p.x * side > 0.02)
+    got[s] = {"thigh_top": max(thigh), "hem": hem, "joint": rig.data.bones[f"Bip01{s}Thigh"].head_local.z}
+open(out, "w").write(repr(got))
+"""
+
+
+@pytest.mark.parametrize("v", VARIANTS, ids=IDS)
+def test_bare_thigh_stays_inside_the_shorts_leg(v, tmp_path):
+    """The bare thigh starts inside the shorts leg, below the hip joint: no skin up in the hips, where the shorts
+    follow the pelvis and the thigh pokes out of them when the leg swings (the idle pose)."""
+    need_blender()
+    script, out = tmp_path / "legs.py", tmp_path / "legs.txt"
+    script.write_text(LEGS)
+    r = subprocess.run([BLENDER, "-b", committed(v), "--python", str(script), "--", str(out)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and out.is_file(), r.stdout + r.stderr
+    for s, g in eval(out.read_text()).items():  # noqa: S307 (our own script's repr)
+        # a quarter of the way down from the hip joint to the shorts' hem, at least (bodies differ in size)
+        assert g["hem"] < g["thigh_top"] < g["joint"] - 0.25 * (g["joint"] - g["hem"]), (s, g)
+
+
 def test_every_body_has_a_starter_and_every_character_a_body():
     """One committed Starter per HST body, and each of the 14 characters belongs to one of them."""
     assert len(VARIANTS) == len({c["body"] for c in hst_bodies.load()["characters"]})

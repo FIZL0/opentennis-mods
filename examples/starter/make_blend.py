@@ -371,7 +371,10 @@ def build(who, out):
         part(f"Hand.{s}", join(palm, fingers, thumb),
              [f"Bip01{s}Hand", f"Bip01{s}Finger2", f"Bip01{s}Finger21", f"Bip01{s}Finger0", f"Bip01{s}Finger01"])
         th, ca, ft, toe = P[f"Bip01{s}Thigh"], P[f"Bip01{s}Calf"], P[f"Bip01{s}Foot"], P[f"Bip01{s}Toe0"]
-        part(f"Thigh.{s}", tube(th + sx * 0.005, ca, 0.068, 0.05, "skin"), [f"Bip01{s}Thigh", f"Bip01{s}Calf"])
+        # the bare thigh starts inside the shorts leg (which reaches 45 % down): skin up in the hips pokes out of the
+        # shorts when the leg swings, as the hips follow the pelvis
+        part(f"Thigh.{s}", tube(th + sx * 0.005 + (ca - th) * 0.3, ca, 0.062, 0.05, "skin", steps=3, cap=0.3),
+             [f"Bip01{s}Thigh", f"Bip01{s}Calf"])
         part(f"Calf.{s}", tube(ca, ft, 0.05, 0.036, "skin"), [f"Bip01{s}Calf", f"Bip01{s}Foot"])
         sock_top = ft + (ca - ft) * 0.35
         part(f"Sock.{s}", tube(sock_top, ft - Vector((0, 0, 0.05)), 0.042, 0.04, "sock", steps=2, cap=0.2),
@@ -394,9 +397,9 @@ def build(who, out):
           "Bip01LUpperArm", "Bip01RUpperArm"])
     hips = loft([(Vector((0, hip.y, 0.74)), 0.135, 0.09), (Vector((0, hip.y, 0.80)), 0.138, 0.092),
                  (Vector((0, hip.y, 0.87)), 0.128, 0.088)], "shorts")
-    legs = [tube(P[f"Bip01{s}Thigh"] + Vector((side * 0.005, 0, -0.06)),
+    legs = [tube(P[f"Bip01{s}Thigh"] + Vector((side * 0.005, 0, -0.03)),  # up into the hips: no gap when it swings
                  P[f"Bip01{s}Thigh"] + (P[f"Bip01{s}Calf"] - P[f"Bip01{s}Thigh"]) * 0.45,
-                 0.078, 0.07, "shorts", steps=2, cap=0.2) for s, side in (("L", 1), ("R", -1))]
+                 0.078, 0.07, "shorts", steps=2, cap=0.5) for s, side in (("L", 1), ("R", -1))]
     part("Shorts", join(hips, *legs), ["Bip01Pelvis", "Bip01Spine", "Bip01LThigh", "Bip01RThigh"])
     part("Neck", tube(P["Bip01Neck"], P["Bip01Head"] + Vector((0, 0, 0.03)), 0.042, 0.04, "skin", steps=2),
          ["Bip01Neck", "Bip01Head"])
