@@ -56,10 +56,14 @@ def _lines(said):
     out = []
     for line in said.splitlines():
         kind, text = line[:7].strip(), line[8:].strip()
-        if kind == "..." or not text:
+        if kind not in KINDS or kind == "..." or not text:  # Blender's own log lines, progress
+            continue
             continue
         out.append((kind, text))
     return out
+
+
+KINDS = ("", "OK", "WARN", "FAIL", "NOTE", "DONE")  # what makemod.say() prints; a Problem is taken as it is
 
 
 class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
@@ -98,34 +102,40 @@ class EXPORT_SCENE_OT_hst_mod(bpy.types.Operator, ExportHelper):
             with contextlib.redirect_stdout(said):
                 makemod.export_open_blend(src)
                 try:
-                    folder, zpath = makemod.make([src], mod_json or None, os.path.dirname(out),
+                    # made in the scratch folder first: only the picked zip, and the mod's own folder, are written
+                    folder, zpath = makemod.make([src], mod_json or None, os.path.join(work, "out"),
                                                  self.char_name or None, self.height or None)
                 except makemod.Problem as p:
-                    makemod.say("PROBLEM", p.what)
-                    if p.todo:
-                        makemod.say("", f"what to do: {p.todo}")
-                    return self._failed(context, said.getvalue())
+                    sys.__stdout__.write(f"PROBLEM {p.what}\n        what to do: {p.todo}\n")  # the console
+                    return self._failed(context, said.getvalue(), p.what, p.todo)
+            shutil.copyfile(zpath, out)
+            keep = os.path.join(os.path.dirname(out), os.path.basename(folder))
+            if os.path.isdir(keep) and not os.path.isfile(os.path.join(keep, "mod.json")):
+                self.report({"WARNING"}, f"The mod's folder wasn't written: {keep} is there already and isn't a "
+                                         f"mod. The zip has everything.")
+                keep = None
+            else:
+                shutil.rmtree(keep, ignore_errors=True)  # an earlier export of this mod
+                shutil.copytree(folder, keep)
         except Exception as e:  # noqa: BLE001  anything else still gets a plain message, not a traceback popup
-            said.write(f"PROBLEM The mod couldn't be made ({type(e).__name__}: {e}).\n"
-                       f"        what to do: check File > Export > glTF 2.0 works for this scene, and report this "
-                       f"with the .blend if it does.\n")
-            return self._failed(context, said.getvalue())
+            return self._failed(context, said.getvalue(), f"The mod couldn't be made ({type(e).__name__}: {e}).",
+                                "Check File > Export > glTF 2.0 works for this scene, and report this with the "
+                                ".blend if it does.")
         finally:
             shutil.rmtree(work, ignore_errors=True)
-        if os.path.abspath(zpath) != out:
-            os.replace(zpath, out)
         for kind, text in _lines(said.getvalue()):
             if kind == "WARN":
                 self.report({"WARNING"}, text)
-        self.report({"INFO"}, f"HST mod saved: {out} (in the game: Mods > Add mod, pick this file). "
-                              f"Its folder: {folder}")
+        self.report({"INFO"}, f"HST mod saved: {out} (in the game: Mods > Add mod, pick this file)."
+                              + (f" Its folder, to edit its mod.json: {keep}" if keep else ""))
         return {"FINISHED"}
 
-    def _failed(self, context, said):
+    def _failed(self, context, said, what, todo):
         global last_popup
-        lines =[(k, t) for k, t in _lines(said) if k in ("FAIL", "PROBLEM", "")]
+        lines = [(k, t) for k, t in _lines(said) if k in ("FAIL", "")]
+        lines += [("PROBLEM", what)] + ([("", f"what to do: {todo}")] if todo else [])
         warns = [(k, t) for k, t in _lines(said) if k == "WARN"]
-        head = next((t for k, t in lines if k == "PROBLEM"), "The mod couldn't be made.")
+        head = what
         for kind, text in lines + warns:
             if kind in ("FAIL", "WARN"):
                 self.report({"ERROR" if kind == "FAIL" else "WARNING"}, text)

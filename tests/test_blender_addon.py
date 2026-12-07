@@ -121,3 +121,14 @@ def test_check_fail_is_shown_with_what_to_do(setup, tmp_path):
     assert "POPUP BLANK1 what to do: Scale the character in Blender" in said, said
     assert "POPUP ERROR The game would refuse this mod" in said, said
     assert not out.exists()
+
+
+def test_a_folder_that_isnt_a_mod_is_left_alone(setup, tmp_path):
+    """A folder of the mod's name beside the picked zip that isn't a mod is kept as it is; the zip is still made."""
+    (tmp_path / "hero").mkdir()
+    (tmp_path / "hero" / "mine.txt").write_text("the modder's own file")
+    said = blender(setup, setup[2], str(tmp_path / "Hero.zip"))
+    assert "RESULT {'FINISHED'}" in said, said
+    assert "The mod's folder wasn't written" in said
+    assert sorted(os.listdir(tmp_path / "hero")) == ["mine.txt"]
+    assert (tmp_path / "Hero.zip").is_file()
