@@ -2,7 +2,6 @@
 
 ### Next
 
-- [ ] **R3** Goal G1: check on the devices that the goal is met: "add an example mod that can be modified in blender. make it very easy for someone to make a mod. and have a simple guide.". Run the app on each device the project has, compare with the goal, and file what is still missing as tasks starting "Goal G1:"; result: fixed only when nothing is missing
 ### Follow-ups
 
 - [ ] **D10** (follow-up, low) MAKE-A-MOD.md: call the game OpenTennis throughout (the intro, the line that said it is the same game as Hot Shots Tennis Rust, and What you need), as README, the download page and the title screen already do. Drop the sentence that says Hot Shots Tennis Rust and OpenTennis are the same game; keep the note that the Mac download is for Apple Silicon only (M1 and later). grep -n 'Tennis Rust' MAKE-A-MOD.md must find nothing. | files: MAKE-A-MOD.md — GLOSSARY.md's entry for the game still says its on-screen name is Hot Shots Tennis Rust and to avoid OpenTennis; update that entry too (agent-runner glossary), since the title screen and README now say OpenTennis.

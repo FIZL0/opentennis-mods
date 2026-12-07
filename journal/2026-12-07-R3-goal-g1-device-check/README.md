@@ -1,6 +1,6 @@
 # R3: goal G1 device check
 
-**Verdict: goal G1 is met on everything that could be run: Linux fully, Windows partly. Nothing is missing, so no "Goal G1:" task was filed.** Mac, Steam Deck and a Windows PC with a real graphics card were not checked.
+**Verdict: nothing of goal G1 was found missing on what could be run (Linux fully; Windows for making the mod, not for playing it). It is not confirmed on the Mac, Steam Deck or a Windows PC with a real graphics card.** No "Goal G1:" task was filed: the two flaws filed below are cosmetic. The example, the easy export and the guide all work without them fixed.
 
 Goal G1: "add an example mod that can be modified in blender. make it very easy for someone to make a mod. and have a simple guide."
 
@@ -33,7 +33,7 @@ Windows (Server 2025 VM, portable Blender 5.3.0):
 - Mac: ssh to the Mac timed out twice, so the guide's Mac commands are untried.
 - Steam Deck: ssh timed out twice.
 - Windows with a real graphics card: the VM has none, and no other Windows computer was used for the check.
-- Whether the VM's torn picture also happens with the disc's own characters.
+- Whether the VM's torn picture also happens with the disc's own characters, so a real Windows fault in the game is not ruled out. Nothing was filed for it.
 - The changed re_gu move was not watched playing in the game; it loaded without error.
 - Blender's window was not clicked by hand. Operators ran in background mode; F5 did the on-screen check earlier.
 - The Mods > Add mod file picker was a stand-in.
