@@ -1,9 +1,9 @@
-# Hot Shots Tennis Rust Mods
+# OpenTennis Mods
 
 Never made a mod? Start with [MAKE-A-MOD.md](MAKE-A-MOD.md).
 
 Tools that pull the playable characters out of other Hot Shots games and turn them into character mods for the
-Hot Shots Tennis (PS2) remaster, [Hot Shots Tennis Rust](https://github.com/FIZL0/opentennis)
+Hot Shots Tennis (PS2) remaster, [OpenTennis](https://github.com/FIZL0/opentennis)
 (HST below). They extract models, textures, animations,
 faces and voices, then rerig each character onto HST's player skeleton.
 
@@ -44,7 +44,7 @@ plan/       task list (TODO.md, DONE.md)
 journal/    notes on each task
 tools/
   unxb/       Rust: unpacks the `xe\0\x01` archives every game uses (little-endian on PS2/PSP, big-endian on PS3)
-  fore2gltf/  Rust: Fore! (and HST's own) MDL/MTL/TM2/ANI/MOR to glTF, using Hot Shots Tennis Rust's hst-data crate
+  fore2gltf/  Rust: Fore! (and HST's own) MDL/MTL/TM2/ANI/MOR to glTF, using OpenTennis's hst-data crate
   psp2gltf/   Python: GIM/I3R/I3M/TAT (Get a Grip, Open Tee 2) to glTF; render.py is a small software renderer
     hstskel/  Rust: prints an HST model's node tree
   oob2gltf/   Python: REM/MOT/MOR/DDS (Out of Bounds) to glTF
