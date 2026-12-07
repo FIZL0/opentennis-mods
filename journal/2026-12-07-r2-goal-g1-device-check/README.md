@@ -6,16 +6,18 @@ Goal G1 (R2): "add an example mod that can be modified in blender. make it very 
 
 ## Verdict
 
+Judged on Linux and Windows only, without the game's menus (see Not verified).
+
 - Example mod that can be edited in Blender: met (locally).
 - Simple guide: met, with small errors.
 - Very easy: not yet. The guide has a terminal command. Export (B1) can delete the modder's own files, already queued. Nothing is published.
 
 ## Missing
 
-- F4 (task A): the add-on zip is committed at the root, so no terminal command is needed. Step 1 becomes Blender's Install from Disk.
-- D4 (task B): fix the guide's game name, the `hst` command and the bald-character step.
-- T1 (task C): publish check. Blocks until a person chooses to publish.
-- B1: export deletes a modder's own files. Queued as critical.
+- F4: the add-on zip is committed at the root, so no terminal command is needed. Step 1 becomes Blender's Install from Disk.
+- D4: fix the guide's game name, the `hst` command and the bald-character step.
+- T1: publish check. Blocks until a person chooses to publish.
+- B1: export can delete a modder's own files. Already queued as critical before this check.
 
 ## Checked
 
@@ -24,7 +26,7 @@ Linux desktop (this machine, Blender 5.3.0):
 - `git archive` of the branch stood in for Download ZIP.
 - Ran the guide's add-on command.
 - A headless script installed the add-on, copied examples/starter, repainted the shirt square magenta, scaled Head 1.3, set id my_hero, and exported.
-- The zip held mod.json and model/c00.glb. The modder's own files were kept.
+- The zip held mod.json and model/c00.glb. The modder's own files were kept. This run followed the guide's safe path (folder `my_work`, id `my_hero`, zip saved beside `starter.blend`), so it does not exercise B1, where the folder is named like the id. B1 was not retried.
 - Released HST v2.2.0 (Linux) with `--inspect --shot` showed the magenta shirt and the bigger head. No hair was visible: the head swallowed it.
 - The thighs poke through the top of the shorts a little in that pose. This is cosmetic and not filed.
 
@@ -44,8 +46,8 @@ Windows (Server 2025 VM, portable Blender 5.3.0):
 ## Not verified
 
 - In-game Mods > Add mod, Reload and Remove, and the character on the Character Selection screen (menu input could not be driven).
-- The Mac (ssh to mba timed out).
-- Steam Deck (ssh timed out).
+- The Mac (ssh to mba timed out, tried again before finishing). The guide's Mac command is untried. "Apple Silicon only" in D4 comes from the release page.
+- Steam Deck (ssh timed out, tried again before finishing).
 - Playing a mod on iPhone, Android, web or handhelds. Mods are made on a computer; not driven.
 - Seeing the mod rendered on Windows (black picture).
 - Clicking through Blender's window by hand (operators were run directly instead).
